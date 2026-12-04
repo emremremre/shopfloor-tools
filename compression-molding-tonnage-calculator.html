@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compression Molding Tonnage Calculator (Clamp Force) | Shopfloor Tools</title>
+<meta name="description" content="Free compression molding tonnage calculator: projected area times pressure gives the clamp force in kN, tonnes and US tons. Pressures by compound.">
+<link rel="canonical" href="https://emremremre.github.io/shopfloor-tools/compression-molding-tonnage-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shopfloor Tools">
+<meta property="og:title" content="Compression Molding Tonnage Calculator (Clamp Force)">
+<meta property="og:description" content="Clamp force from projected area and molding pressure, in kN, metric tonnes and US tons, with a pressure table by compound.">
+<meta property="og:url" content="https://emremremre.github.io/shopfloor-tools/compression-molding-tonnage-calculator.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "Compression Molding Tonnage Calculator",
+      "url": "https://emremremre.github.io/shopfloor-tools/compression-molding-tonnage-calculator.html",
+      "description": "Press clamp force for compression molds from the projected area and the molding pressure, in kN, metric tonnes and US tons, with typical pressures by compound.",
+      "applicationCategory": "DesignApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Which area counts for the tonnage?",
+          "acceptedAnswer": { "@type": "Answer", "text": "The projected area at the land: the outline of each cavity plus the land around it, times the number of cavities. That is the area holding rubber at molding pressure when the press closes." }
+        },
+        {
+          "@type": "Question",
+          "name": "What molding pressure should I use?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Start with 10 MPa (about 1,450 psi) for general rubber compounds and use the table for the others. Your compound supplier's processing data wins over any table." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does this work for injection molding?",
+          "acceptedAnswer": { "@type": "Answer", "text": "The principle is the same, projected area times cavity pressure, but cavity pressures in plastic injection molding are higher and depend on the material, wall thickness and flow length. Use your material supplier's guidance for the pressure." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html">Shopfloor <span>Tools</span></a>
+  <nav><a href="index.html">All calculators</a><a href="https://shopfloortools.gumroad.com">Excel tools</a></nav>
+</div></header>
+
+<main class="wrap">
+<p class="crumbs"><a href="index.html">Calculators</a> / Press tonnage</p>
+<h1>Compression molding press tonnage calculator</h1>
+<p class="lead">When the press closes, the rubber pushes the mold open with the molding pressure on the projected area. The press has to hold more than that. Enter the cavities, or the area if you already know it, and the pressure.</p>
+<noscript><p><strong>This calculator needs JavaScript.</strong> The formula and the worked examples below let you do it by hand.</p></noscript>
+
+<div class="calc">
+  <form class="calc-form" id="f-ton" novalidate>
+    <fieldset>
+      <legend>Projected area</legend>
+      <label class="f"><span>Work it out from</span>
+        <select id="mode">
+          <option value="cav">The cavities</option>
+          <option value="area">An area I already know</option>
+        </select>
+      </label>
+      <div class="fields" id="cav-box">
+        <label class="f"><span>Number of cavities</span>
+          <input id="n" type="number" inputmode="numeric" step="1" value="16"></label>
+        <label class="f"><span>Cavity shape</span>
+          <select id="shape">
+            <option value="round">Round</option>
+            <option value="rect">Rectangular</option>
+          </select>
+        </label>
+        <label class="f"><span><span id="d-name">Cavity diameter</span> <i>mm</i></span>
+          <input id="d" type="number" inputmode="decimal" step="any" value="30.6"></label>
+        <label class="f" id="w-wrap"><span>Cavity width <i>mm</i></span>
+          <input id="w" type="number" inputmode="decimal" step="any" value="20"></label>
+        <label class="f"><span>Land width <i>mm</i></span>
+          <input id="land" type="number" inputmode="decimal" step="any" value="1"></label>
+      </div>
+      <div class="fields" id="area-box">
+        <label class="f"><span>Projected area</span>
+          <input id="area" type="number" inputmode="decimal" step="any" value="133.6"></label>
+        <label class="f"><span>Area unit</span>
+          <select id="aunit">
+            <option value="cm2">cm²</option>
+            <option value="mm2">mm²</option>
+            <option value="in2">in²</option>
+          </select>
+        </label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Pressure</legend>
+      <label class="f"><span>Compound <i>(fills a starting pressure)</i></span>
+        <select id="comp" data-noshare>
+          <option value="">Custom value</option>
+          <option value="8">Soft rubber, low viscosity, about 30 to 50 Shore A</option>
+          <option value="10">NR, NBR, EPDM, CR, 50 to 70 Shore A</option>
+          <option value="15">Hard or highly filled rubber, 75 to 90 Shore A</option>
+          <option value="14">FKM, ACM</option>
+          <option value="10">Silicone rubber (HCR)</option>
+          <option value="10">SMC, BMC</option>
+        </select>
+      </label>
+      <div class="fields">
+        <label class="f"><span>Molding pressure</span>
+          <input id="p" type="number" inputmode="decimal" step="any" value="10"></label>
+        <label class="f"><span>Pressure unit</span>
+          <select id="punit">
+            <option value="MPa">MPa (N/mm²)</option>
+            <option value="bar">bar</option>
+            <option value="psi">psi</option>
+            <option value="kgfcm2">kgf/cm²</option>
+          </select>
+        </label>
+        <label class="f"><span>Margin on top <i>%</i></span>
+          <input id="margin" type="number" inputmode="decimal" step="any" value="20"></label>
+      </div>
+      <p class="hint">Changing a unit converts the value already in the box.</p>
+    </fieldset>
+  </form>
+
+  <section class="results" id="res" aria-live="polite">
+    <h2>Clamp force</h2>
+    <p class="fix" hidden>Fix the marked fields to update the result.</p>
+    <dl class="res">
+      <dt>Projected area</dt><dd id="r-area">-</dd>
+      <dt id="r-percav-t">Per cavity</dt><dd id="r-percav">-</dd>
+      <dt>Pressure</dt><dd id="r-p">-</dd>
+      <dt class="sum">Clamp force</dt><dd class="sum key" id="r-kn">-</dd>
+      <dt>Metric tonnes</dt><dd class="key" id="r-tf">-</dd>
+      <dt>US tons</dt><dd id="r-ton">-</dd>
+      <dt class="sum" id="r-with-t">With margin</dt><dd class="sum" id="r-wkn">-</dd>
+      <dt>Metric tonnes</dt><dd id="r-wtf">-</dd>
+      <dt>US tons</dt><dd id="r-wton">-</dd>
+    </dl>
+    <p class="note">Pick a press rated at least the value with margin, then check that the mold fits the evenly heated part of the platen.</p>
+    <p class="share"><a id="share" href="#">Link to these inputs</a></p>
+  </section>
+</div>
+
+<h2>How it works</h2>
+<pre class="formula">Area per cavity, round        = π × (d / 2 + land)²
+Area per cavity, rectangular  = (length + 2 × land) × (width + 2 × land)
+Projected area  A             = cavities × area per cavity
+Clamp force     F             = A × molding pressure
+
+1 MPa on 1 cm²          = 100 N
+1 metric tonne-force    = 9.807 kN
+1 US ton-force          = 2,000 lbf = 8.896 kN</pre>
+<p>Use the cavity size in the mold (scaled for shrink) and the land around it. The <a href="multi-cavity-mold-layout-calculator.html">layout calculator</a> gives you both and links straight back here.</p>
+
+<h2>Worked examples</h2>
+<div class="example">
+  <p><strong>Metric.</strong> 16 round cavities, D30.6 in the mold, 1 mm land, 10 MPa.</p>
+  <p>Per cavity π × (15.3 + 1)² = 834.7 mm². Total 16 × 834.7 = 13,355 mm² = <strong>133.6 cm²</strong>.</p>
+  <p>1 MPa is 1 N/mm², so F = 13,355 mm² × 10 N/mm² = 133,550 N = <strong>133.6 kN</strong>, or 133,550 / 9,806.65 = <strong>13.62 metric tonnes</strong>. With 20 % margin: 160.3 kN, 16.34 t. A 100 tonne press is far from its limit with this mold; the platen size and the loading time limit it first.</p>
+  <p><strong>Imperial.</strong> 20 in² at 1,500 psi: 20 × 1,500 = 30,000 lbf = <strong>15.0 US tons</strong> (133.4 kN, 13.61 metric tonnes).</p>
+</div>
+
+<h2>Molding pressure by compound</h2>
+<p>Starting values on the projected area, not limits. The usual range for rubber compression molding is 7 to 20 MPa. Higher hardness, higher viscosity (Mooney), large flat parts and thin flash need the upper end. A trial on the press tells you more than any table.</p>
+<div class="tablewrap">
+  <table>
+    <thead><tr><th>Compound</th><th class="n">Typical pressure</th><th class="n">Start with</th></tr></thead>
+    <tbody>
+      <tr><td>Soft rubber, low viscosity, about 30 to 50 Shore A</td><td class="n">7 to 10 MPa<br><span class="small">about 1,000 to 1,450 psi</span></td><td class="n">8 MPa</td></tr>
+      <tr><td>NR, NBR, EPDM, CR, 50 to 70 Shore A</td><td class="n">8 to 14 MPa<br><span class="small">about 1,150 to 2,000 psi</span></td><td class="n">10 MPa</td></tr>
+      <tr><td>Hard or highly filled rubber, 75 to 90 Shore A</td><td class="n">12 to 20 MPa<br><span class="small">about 1,750 to 2,900 psi</span></td><td class="n">15 MPa</td></tr>
+      <tr><td>FKM, ACM</td><td class="n">10 to 20 MPa<br><span class="small">about 1,450 to 2,900 psi</span></td><td class="n">14 MPa</td></tr>
+      <tr><td>Silicone rubber (HCR)</td><td class="n">7 to 14 MPa<br><span class="small">about 1,000 to 2,000 psi</span></td><td class="n">10 MPa</td></tr>
+      <tr><td>SMC, BMC (thermoset composites)</td><td class="n">7 to 14 MPa<br><span class="small">about 1,000 to 2,000 psi</span></td><td class="n">10 MPa</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="small">1 MPa = 10 bar = 145 psi = 10.2 kgf/cm².</p>
+
+<h3>Transfer molds</h3>
+<p>In a pot transfer mold the rubber pressure in the pot also acts on the projected area of the cavities and sprues and tries to open the mold. It stays closed only if the pot area is larger than the projected area of everything that fills, by 10 to 20 %.</p>
+
+<section class="faq">
+  <h2>Questions</h2>
+  <details open>
+    <summary>Which area counts for the tonnage?</summary>
+    <p>The projected area at the land: the outline of each cavity plus the land around it, times the number of cavities. That is the area holding rubber at molding pressure when the press closes.</p>
+  </details>
+  <details>
+    <summary>What molding pressure should I use?</summary>
+    <p>Start with 10 MPa (about 1,450 psi) for general rubber compounds and use the table for the others. Your compound supplier's processing data wins over any table.</p>
+  </details>
+  <details>
+    <summary>Does this work for injection molding?</summary>
+    <p>The principle is the same, projected area times cavity pressure, but cavity pressures in plastic injection molding are higher and depend on the material, wall thickness and flow length. Use your material supplier's guidance for the pressure.</p>
+  </details>
+</section>
+
+<aside class="product">
+  <span class="tag">Related tool</span>
+  <h2>Rubber Mold Design Guide (PDF)</h2>
+  <p>32 pages on compression and transfer molds: shrink, parting line, multi-cavity layout, plates, flash and overflow, clamp force, the transfer pot rule, CAM and NC checks. The free sample has the full chapter on flash, overflow and venting, with the clamp force rule and the typical values table.</p>
+  <div class="links">
+    <a class="btn" href="https://shopfloortools.gumroad.com/l/rubber-mold-design-guide">See the guide</a>
+    <a class="btn light" href="https://shopfloortools.gumroad.com/l/rubber-mold-guide-sample">Free 7-page sample</a>
+  </div>
+</aside>
+
+<nav class="related" aria-label="Other calculators">
+  <h2>Other calculators</h2>
+  <ul>
+    <li><a href="mold-shrinkage-calculator.html">Mold shrinkage: mold size from part size</a></li>
+    <li><a href="multi-cavity-mold-layout-calculator.html">Multi-cavity mold layout: pitch and plate size</a></li>
+    <li><a href="molded-part-cost-calculator.html">Molded part cost from cycle time</a></li>
+    <li><a href="cnc-hourly-rate-quote-calculator.html">CNC machine hourly rate and job quote</a></li>
+  </ul>
+</nav>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <p>Shopfloor Tools: free calculators for molding and machining shops. Nothing you type leaves your browser.</p>
+  <p>Results are estimates. Check them before you quote or cut steel. <a href="https://shopfloortools.gumroad.com">Excel tools and guides</a></p>
+</div></footer>
+
+<script src="assets/calc.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(function () {
+  var C = ST.calc, U = ST.ui, P = C.units.MPA_PER, A = C.units.M2_PER;
+  function sig(v) { return String(Number(v.toPrecision(5))); }
+  // A unit select converts the number already typed. data-prev holds the unit
+  // the number was in; before() below keeps it in step after every update.
+  // A select fires 'input' and then 'change'; this listener sits on the select,
+  // so it runs before the form's own listener on either event.
+  function converter(selectId, inputId, table) {
+    var s = U.$(selectId);
+    function conv() {
+      var prev = s.getAttribute('data-prev'), v = U.num(inputId);
+      if (prev !== s.value && typeof v === 'number' && isFinite(v) && table[prev] && table[s.value]) {
+        U.$(inputId).value = sig(v * table[prev] / table[s.value]);
+      }
+      s.setAttribute('data-prev', s.value);
+    }
+    s.addEventListener('input', conv);
+    s.addEventListener('change', conv);
+  }
+  converter('punit', 'p', P);
+  converter('aunit', 'area', A);
+  U.preset('comp', 'p', function () { U.$('punit').value = 'MPa'; });
+  U.page({
+    form: 'f-ton', results: 'res', share: 'share',
+    before: function () {
+      U.$('punit').setAttribute('data-prev', U.val('punit'));
+      U.$('aunit').setAttribute('data-prev', U.val('aunit'));
+      var cav = U.val('mode') === 'cav', rect = U.val('shape') === 'rect';
+      U.$('cav-box').hidden = !cav;
+      U.$('area-box').hidden = cav;
+      U.$('w-wrap').hidden = !rect;
+      U.setText('d-name', rect ? 'Cavity length' : 'Cavity diameter');
+    },
+    read: function () {
+      return {
+        mode: U.val('mode'), n: U.num('n'), shape: U.val('shape'), d: U.num('d'), w: U.num('w'),
+        land: U.num('land'), area: U.num('area'), aunit: U.val('aunit'),
+        p: U.num('p'), punit: U.val('punit'), margin: U.num('margin')
+      };
+    },
+    calc: C.pressTonnage,
+    render: function (r, inp) {
+      U.setText('r-area', U.fmt(r.areaCm2, 1) + ' cm² (' + U.fmt(r.areaIn2, 2) + ' in²)');
+      var pc = r.perCavCm2 !== null;
+      U.$('r-percav-t').hidden = !pc;
+      U.$('r-percav').hidden = !pc;
+      if (pc) U.setText('r-percav', U.fmt(r.perCavCm2, 2) + ' cm²');
+      U.setText('r-p', U.fmt(r.pMPa, 2) + ' MPa (' + U.fmt(r.pPsi, 0) + ' psi)');
+      U.setText('r-kn', U.fmt(r.kN, 1) + ' kN');
+      U.setText('r-tf', U.fmt(r.tf, 2) + ' t');
+      U.setText('r-ton', U.fmt(r.ton, 2) + ' US tons');
+      U.setText('r-with-t', 'With ' + U.fmt(inp.margin, 0) + ' % margin');
+      U.setText('r-wkn', U.fmt(r.withKN, 1) + ' kN');
+      U.setText('r-wtf', U.fmt(r.withTf, 2) + ' t');
+      U.setText('r-wton', U.fmt(r.withTon, 2) + ' US tons');
+    }
+  });
+})();
+</script>
+</body>
+</html>

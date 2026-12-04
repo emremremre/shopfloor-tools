@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-Cavity Mold Layout Calculator: Pitch and Plate Size | Shopfloor Tools</title>
+<meta name="description" content="Free multi-cavity mold layout calculator. Get the cavity pitch, the best grid for your cavity count and the plate size from part size, land and overflow groove.">
+<link rel="canonical" href="https://emremremre.github.io/shopfloor-tools/multi-cavity-mold-layout-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shopfloor Tools">
+<meta property="og:title" content="Multi-Cavity Mold Layout Calculator: Pitch and Plate Size">
+<meta property="og:description" content="Cavity pitch, best grid and plate size from part size, land, overflow groove and edge margin.">
+<meta property="og:url" content="https://emremremre.github.io/shopfloor-tools/multi-cavity-mold-layout-calculator.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "Multi-Cavity Mold Layout Calculator",
+      "url": "https://emremremre.github.io/shopfloor-tools/multi-cavity-mold-layout-calculator.html",
+      "description": "Cavity pitch, the best grid for a cavity count, the plate size and the projected area for multi-cavity rubber and plastic molds. Also checks how many cavities fit on a given plate.",
+      "applicationCategory": "DesignApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I choose the number of cavities?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Take the smallest of four limits: demand (parts per year divided by the cycles you can run), press force (projected area times molding pressure), the evenly heated area of the platen, and loading time. In compression molding, loading the preforms by hand often limits the count before the press does." }
+        },
+        {
+          "@type": "Question",
+          "name": "What edge margin should I use?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Enough for the guide holes with clearance from the overflow, plus a band of steel at the edge. 20 mm is a reasonable minimum. In the worked example the margin is 27 mm: guide hole edge distance 16, hole radius 6 and 5 mm clearance." }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does the calculator suggest a grid with an empty position?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Sometimes a square grid with one empty position needs a smaller plate than a full but long grid. Do not leave it empty in the mold: an empty position is an unbalanced load in a compression mold and an unbalanced flow in a transfer mold. Fill it and make one more cavity." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html">Shopfloor <span>Tools</span></a>
+  <nav><a href="index.html">All calculators</a><a href="https://shopfloortools.gumroad.com">Excel tools</a></nav>
+</div></header>
+
+<main class="wrap">
+<p class="crumbs"><a href="index.html">Calculators</a> / Multi-cavity mold layout</p>
+<h1>Multi-cavity mold layout calculator</h1>
+<p class="lead">Find the pitch between cavities, the best grid for your cavity count and the plate size you need. Made for rubber compression and transfer molds with a land and an overflow groove around each cavity. It works for any flat grid layout with a fixed wall of steel between cavities.</p>
+<noscript><p><strong>This calculator needs JavaScript.</strong> The formula and the worked example below let you do it by hand.</p></noscript>
+
+<div class="calc">
+  <form class="calc-form" id="f-lay" novalidate>
+    <fieldset>
+      <legend>Part, as on the drawing</legend>
+      <div class="fields">
+        <label class="f"><span>Shape</span>
+          <select id="shape">
+            <option value="round">Round</option>
+            <option value="rect">Rectangular</option>
+          </select>
+        </label>
+        <label class="f"><span><span id="lx-name">Diameter</span> <i>mm</i></span>
+          <input id="lx" type="number" inputmode="decimal" step="any" value="30"></label>
+        <label class="f" id="ly-wrap"><span>Width <i>mm</i></span>
+          <input id="ly" type="number" inputmode="decimal" step="any" value="20"></label>
+        <label class="f"><span>Shrink <i>%</i></span>
+          <input id="shrink" type="number" inputmode="decimal" step="any" value="2.0"></label>
+      </div>
+      <p class="hint">Outline at the parting line. The cavity is cut bigger by the shrink. Not sure of the shrink? <a href="mold-shrinkage-calculator.html">Shrinkage calculator</a>.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Steel</legend>
+      <div class="fields">
+        <label class="f"><span>Land width <i>mm</i></span>
+          <input id="land" type="number" inputmode="decimal" step="any" value="1"></label>
+        <label class="f"><span>Overflow groove width <i>mm</i></span>
+          <input id="groove" type="number" inputmode="decimal" step="any" value="4"></label>
+        <label class="f"><span>Minimum steel between cavities <i>mm</i></span>
+          <input id="steel" type="number" inputmode="decimal" step="any" value="8"></label>
+        <label class="f"><span>Edge margin <i>mm</i></span>
+          <input id="margin" type="number" inputmode="decimal" step="any" value="27"></label>
+      </div>
+      <p class="hint">No overflow groove (plastic injection, for example)? Set land and groove to 0 and use the minimum steel as your wall.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Layout</legend>
+      <div class="fields">
+        <label class="f"><span>Number of cavities</span>
+          <input id="count" type="number" inputmode="numeric" step="1" value="16"></label>
+        <label class="f"><span>Round the plate up to</span>
+          <select id="step">
+            <option value="1">1 mm</option>
+            <option value="5">5 mm</option>
+            <option value="10" selected>10 mm</option>
+            <option value="25">25 mm</option>
+            <option value="50">50 mm</option>
+          </select>
+        </label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Check a plate you have <span class="small">(optional)</span></legend>
+      <div class="fields">
+        <label class="f"><span>Plate length <i>mm</i></span>
+          <input id="pw" type="number" inputmode="decimal" step="any" value="250"></label>
+        <label class="f"><span>Plate width <i>mm</i></span>
+          <input id="ph" type="number" inputmode="decimal" step="any" value="250"></label>
+      </div>
+    </fieldset>
+  </form>
+
+  <section class="results" id="res" aria-live="polite">
+    <h2>Layout</h2>
+    <p class="fix" hidden>Fix the marked fields to update the result.</p>
+    <dl class="res">
+      <dt>Cavity in the mold</dt><dd id="r-cav">-</dd>
+      <dt>Steel between cavities</dt><dd id="r-gap">-</dd>
+      <dt>Pitch</dt><dd id="r-pitch">-</dd>
+      <dt>Best grid</dt><dd class="key" id="r-grid">-</dd>
+      <dt>Cavity array with overflow</dt><dd id="r-array">-</dd>
+      <dt>Minimum plate</dt><dd id="r-plate">-</dd>
+      <dt>Plate, rounded up</dt><dd class="key" id="r-plater">-</dd>
+      <dt>Projected area at the land</dt><dd id="r-area">-</dd>
+      <dt>On the plate you have</dt><dd id="r-fit">-</dd>
+    </dl>
+    <p class="note" id="r-empty" hidden></p>
+    <p class="note" id="r-fitnote" hidden></p>
+    <h3>Other grids</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Grid</th><th class="n">Plate, mm</th><th class="n">Empty</th></tr></thead>
+        <tbody id="r-opts"></tbody>
+      </table>
+    </div>
+    <p class="note">Sizes are length × width. Length runs along the part length.</p>
+    <p class="share"><a id="to-ton" href="compression-molding-tonnage-calculator.html">Press tonnage for this layout</a> · <a id="share" href="#">Link to these inputs</a></p>
+  </section>
+</div>
+
+<h2>How it works</h2>
+<pre class="formula">Cavity size       c = part size × (1 + S / 100)
+Steel between     s = max(minimum steel, 2 × land + groove)
+Pitch             p = c + s
+Array with overflow = (n - 1) × p + c + 2 × (land + groove)
+Plate             = array + 2 × edge margin
+
+Cavities along a plate side =
+  floor((plate - 2 × margin - 2 × (land + groove) - c) / p) + 1</pre>
+<p>The steel between two cavities has to hold two lands and the overflow groove, or your minimum wall, whichever is bigger. Neighbouring grooves then merge into one, which is fine. A groove must never cut into the next cavity's land, and with this pitch it cannot.</p>
+<p>For a cavity count the calculator tries every grid, columns × rows, that holds it without a whole empty row or column. It keeps the one with the smallest plate, judged by the longer side first and then the area. Turning a long part 90 degrees is the same as swapping rows and columns, so it is covered too.</p>
+
+<h2>Worked example</h2>
+<div class="example">
+  <p>A round seal, D30 on the drawing, 2.0 % shrink, 16 cavities. Land 1 mm, groove 4 mm, minimum steel 8 mm, edge margin 27 mm.</p>
+  <p>Cavity 30 × 1.02 = 30.6 mm. Steel between: max(8, 2 × 1 + 4 = 6) = 8 mm. Pitch 30.6 + 8 = <strong>38.6 mm</strong>.</p>
+  <p>Best grid <strong>4 × 4</strong>. Array with overflow: 3 × 38.6 + 30.6 + 2 × 5 = 156.4 mm. Plate: 156.4 + 2 × 27 = <strong>210.4 mm</strong>, so 220 × 220 rounded to 10 mm, or the next stock plate you can buy.</p>
+  <p>A 250 × 250 plate takes (250 - 54 - 10 - 30.6) / 38.6 = 4.03, so 4 + 1 = 5 per side: <strong>25 cavities</strong> at this pitch.</p>
+  <p>Projected area at the land: 16 × π × (30.6 / 2 + 1)² = <strong>133.6 cm²</strong>. That is what the press has to hold closed.</p>
+</div>
+
+<h3>Rules that keep a layout out of trouble</h3>
+<ul>
+  <li>Prefer square-ish grids (4 × 4 rather than 2 × 8). A squarer grid needs a smaller plate, heats more evenly and keeps the press load centred.</li>
+  <li>Keep every position filled. If 24 cavities need a 5 × 5 grid, make 25.</li>
+  <li>For long parts, try the part turned 90 degrees. It often gives a squarer grid.</li>
+  <li>Keep the cavities inside the evenly heated area of the platen, typically 20 to 30 mm in from its edge. Outer cavities run colder.</li>
+  <li>Centre the array on the plate.</li>
+</ul>
+
+<section class="faq">
+  <h2>Questions</h2>
+  <details open>
+    <summary>How do I choose the number of cavities?</summary>
+    <p>Take the smallest of four limits: demand (parts per year divided by the cycles you can run), press force (projected area times molding pressure), the evenly heated area of the platen, and loading time. In compression molding, loading the preforms by hand often limits the count before the press does.</p>
+  </details>
+  <details>
+    <summary>What edge margin should I use?</summary>
+    <p>Enough for the guide holes with clearance from the overflow, plus a band of steel at the edge. 20 mm is a reasonable minimum. In the worked example the margin is 27 mm: guide hole edge distance 16, hole radius 6 and 5 mm clearance.</p>
+  </details>
+  <details>
+    <summary>Why does the calculator suggest a grid with an empty position?</summary>
+    <p>Sometimes a square grid with one empty position needs a smaller plate than a full but long grid. Do not leave it empty in the mold: an empty position is an unbalanced load in a compression mold and an unbalanced flow in a transfer mold. Fill it and make one more cavity.</p>
+  </details>
+</section>
+
+<aside class="product">
+  <span class="tag">Related tool</span>
+  <h2>MoldKit: multi-cavity rubber mold layout in FreeCAD</h2>
+  <p>A FreeCAD workbench that does this layout on the real part: it scales the part, arranges the cavities, sizes the plates, cuts lands, overflow grooves and exit channels, places the guide holes and exports every plate as STEP for any CAD. It also includes a G-code checker for the CNC programs.</p>
+  <div class="links">
+    <a class="btn" href="https://shopfloortools.gumroad.com/l/moldkit">See MoldKit</a>
+    <a class="btn light" href="https://shopfloortools.gumroad.com/l/rubber-mold-design-guide">The design guide (PDF)</a>
+  </div>
+</aside>
+
+<nav class="related" aria-label="Other calculators">
+  <h2>Other calculators</h2>
+  <ul>
+    <li><a href="mold-shrinkage-calculator.html">Mold shrinkage: mold size from part size</a></li>
+    <li><a href="compression-molding-tonnage-calculator.html">Compression molding press tonnage</a></li>
+    <li><a href="molded-part-cost-calculator.html">Molded part cost from cycle time</a></li>
+    <li><a href="cnc-hourly-rate-quote-calculator.html">CNC machine hourly rate and job quote</a></li>
+  </ul>
+</nav>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <p>Shopfloor Tools: free calculators for molding and machining shops. Nothing you type leaves your browser.</p>
+  <p>Results are estimates. Check them before you quote or cut steel. <a href="https://shopfloortools.gumroad.com">Excel tools and guides</a></p>
+</div></footer>
+
+<script src="assets/calc.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(function () {
+  var C = ST.calc, U = ST.ui;
+  function mm(v) { return U.fmt(v, 1); }
+  function size(x, y) { return mm(x) + ' × ' + mm(y) + ' mm'; }
+  function trim(v) { return String(Number(v.toFixed(3))); }
+  U.page({
+    form: 'f-lay', results: 'res', share: 'share',
+    before: function () {
+      var round = U.val('shape') === 'round';
+      U.setText('lx-name', round ? 'Diameter' : 'Length');
+      U.$('ly-wrap').hidden = round;
+    },
+    read: function () {
+      return {
+        shape: U.val('shape'), lx: U.num('lx'), ly: U.num('ly'), shrink: U.num('shrink'),
+        land: U.num('land'), groove: U.num('groove'), steel: U.num('steel'), margin: U.num('margin'),
+        count: U.num('count'), step: U.num('step'), pw: U.num('pw'), ph: U.num('ph')
+      };
+    },
+    calc: C.cavityLayout,
+    render: function (r, inp) {
+      var b = r.best;
+      U.setText('r-cav', inp.shape === 'round' ? 'D' + U.fmt(r.cx, 2) + ' mm' : U.fmt(r.cx, 2) + ' × ' + U.fmt(r.cy, 2) + ' mm');
+      U.setText('r-gap', U.fmt(r.gap, 1) + ' mm');
+      U.setText('r-pitch', inp.shape === 'round' ? U.fmt(r.pitchX, 2) + ' mm' : U.fmt(r.pitchX, 2) + ' × ' + U.fmt(r.pitchY, 2) + ' mm');
+      U.setText('r-grid', b.cols + ' × ' + b.rows);
+      U.setText('r-array', size(b.arrayX, b.arrayY));
+      U.setText('r-plate', size(b.plateX, b.plateY));
+      U.setText('r-plater', U.fmt(b.plateXr, 0) + ' × ' + U.fmt(b.plateYr, 0) + ' mm');
+      U.setText('r-area', U.fmt(r.areaTotalCm2, 1) + ' cm²');
+      var em = U.$('r-empty');
+      em.hidden = b.empty === 0;
+      em.textContent = b.empty ? 'This grid has ' + b.positions + ' positions and ' + b.empty + ' would stay empty. ' +
+        'Consider making ' + b.positions + ' cavities: an empty position unbalances the load.' : '';
+      var fn = U.$('r-fitnote');
+      if (r.fit) {
+        var f = r.fit[r.fit.best];
+        U.setText('r-fit', r.fit.max + ' cavities');
+        fn.hidden = false;
+        fn.textContent = 'On ' + U.fmt(inp.pw, 0) + ' × ' + U.fmt(inp.ph, 0) + ' mm: ' + f.cols + ' × ' + f.rows +
+          (r.fit.best === 'turned' ? ' with the part turned 90 degrees.' : ' with the part as entered.') +
+          (r.fit.max === 0 ? ' The plate is too small for one cavity with this margin.' : '');
+      } else {
+        U.setText('r-fit', '-');
+        fn.hidden = true;
+      }
+      var html = '';
+      r.options.forEach(function (o) {
+        html += '<tr><td>' + o.cols + ' × ' + o.rows + '</td><td class="n">' + mm(o.plateX) + ' × ' + mm(o.plateY) +
+          '</td><td class="n">' + o.empty + '</td></tr>';
+      });
+      U.$('r-opts').innerHTML = html;
+      var q = 'mode=cav&n=' + inp.count + '&shape=' + inp.shape + '&d=' + trim(r.cx) +
+        (inp.shape === 'rect' ? '&w=' + trim(r.cy) : '') + '&land=' + trim(inp.land);
+      U.$('to-ton').setAttribute('href', 'compression-molding-tonnage-calculator.html?' + q);
+    }
+  });
+})();
+</script>
+</body>
+</html>

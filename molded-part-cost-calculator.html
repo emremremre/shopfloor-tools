@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Molded Part Cost Calculator: Cost per Part from Cycle Time | Shopfloor Tools</title>
+<meta name="description" content="Free cost per part calculator for injection and rubber molding. Cycle time, cavities, machine rate, OEE, scrap and material give the cost and price per part.">
+<link rel="canonical" href="https://emremremre.github.io/shopfloor-tools/molded-part-cost-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shopfloor Tools">
+<meta property="og:title" content="Molded Part Cost Calculator: Cost per Part from Cycle Time">
+<meta property="og:description" content="Cost and price per molded part from cycle time, cavities, machine and labour rates, OEE, scrap and material.">
+<meta property="og:url" content="https://emremremre.github.io/shopfloor-tools/molded-part-cost-calculator.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "Molded Part Cost Calculator",
+      "url": "https://emremremre.github.io/shopfloor-tools/molded-part-cost-calculator.html",
+      "description": "Cost and price per part for injection molded and rubber molded parts from cycle time, cavities, machine and labour rates, OEE, scrap, material, setup and tooling.",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What does OEE mean here?",
+          "acceptedAnswer": { "@type": "Answer", "text": "The share of planned time the press really makes shots at the planned cycle: stops and slow cycles taken out. Scrap is entered separately, so do not count quality losses in the OEE as well." }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is scrap spread over the good parts?",
+          "acceptedAnswer": { "@type": "Answer", "text": "You pay for the material and the press time of the scrapped parts too. Dividing by the yield puts that cost on the parts you can sell." }
+        },
+        {
+          "@type": "Question",
+          "name": "Is the margin the same as a markup?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Margin here is on the price: a 20 % margin means 20 % of the price is profit, price = cost / 0.80. A 20 % markup is cost × 1.20, which is only a 16.7 % margin." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html">Shopfloor <span>Tools</span></a>
+  <nav><a href="index.html">All calculators</a><a href="https://shopfloortools.gumroad.com">Excel tools</a></nav>
+</div></header>
+
+<main class="wrap">
+<p class="crumbs"><a href="index.html">Calculators</a> / Molded part cost</p>
+<h1>Molded part cost calculator</h1>
+<p class="lead">Work out what one good part costs from the cycle time, the cavities, your machine and labour rates and the material. Scrap and OEE are built in, so the cost matches what the press really makes. Works for plastic injection and rubber molding. Use any currency, the same one in every money field.</p>
+<noscript><p><strong>This calculator needs JavaScript.</strong> The formula and the worked example below let you do it by hand.</p></noscript>
+
+<div class="calc">
+  <form class="calc-form" id="f-cost" novalidate>
+    <fieldset>
+      <legend>Material</legend>
+      <div class="fields">
+        <label class="f"><span>Part weight <i>g</i></span>
+          <input id="weight" type="number" inputmode="decimal" step="any" value="12"></label>
+        <label class="f"><span>Runner or flash per shot <i>g</i></span>
+          <input id="waste" type="number" inputmode="decimal" step="any" value="40"></label>
+        <label class="f"><span>Material price <i>per kg</i></span>
+          <input id="matprice" type="number" inputmode="decimal" step="any" value="5.2"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Press</legend>
+      <div class="fields">
+        <label class="f"><span>Cavities</span>
+          <input id="cav" type="number" inputmode="numeric" step="1" value="24"></label>
+        <label class="f"><span>Cycle time <i>s</i></span>
+          <input id="cycle" type="number" inputmode="decimal" step="any" value="300"></label>
+        <label class="f"><span>Machine rate <i>per hour</i></span>
+          <input id="mrate" type="number" inputmode="decimal" step="any" value="32"></label>
+        <label class="f"><span>Operators per machine</span>
+          <input id="ops" type="number" inputmode="decimal" step="any" value="0.5"></label>
+        <label class="f"><span>Labour rate <i>per hour</i></span>
+          <input id="lrate" type="number" inputmode="decimal" step="any" value="18"></label>
+        <label class="f"><span>OEE <i>%</i></span>
+          <input id="oee" type="number" inputmode="decimal" step="any" value="80"></label>
+        <label class="f"><span>Scrap <i>%</i></span>
+          <input id="scrap" type="number" inputmode="decimal" step="any" value="3"></label>
+      </div>
+      <p class="hint">Half an operator (0.5) means one person runs two presses.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Order, setup and tooling</legend>
+      <div class="fields">
+        <label class="f"><span>Order quantity <i>parts</i></span>
+          <input id="qty" type="number" inputmode="numeric" step="1" value="5000"></label>
+        <label class="f"><span>Setup time <i>h</i></span>
+          <input id="setuph" type="number" inputmode="decimal" step="any" value="2"></label>
+        <label class="f"><span>Setup rate <i>per hour</i></span>
+          <input id="setuprate" type="number" inputmode="decimal" step="any" value="50"></label>
+        <label class="f"><span>Secondary operations <i>per part</i></span>
+          <input id="sec" type="number" inputmode="decimal" step="any" value="0.01"></label>
+        <label class="f"><span>Mold cost</span>
+          <input id="mold" type="number" inputmode="decimal" step="any" value="6000"></label>
+        <label class="f"><span>Spread over <i>parts</i></span>
+          <input id="amort" type="number" inputmode="numeric" step="any" value="100000"></label>
+      </div>
+      <p class="hint">Secondary: deflashing, trimming, post-cure, packing. Mold paid by the customer? Set the mold cost to 0.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Overhead and margin</legend>
+      <div class="fields">
+        <label class="f"><span>Overhead <i>%</i></span>
+          <input id="overhead" type="number" inputmode="decimal" step="any" value="15"></label>
+        <label class="f"><span>Margin on price <i>%</i></span>
+          <input id="margin" type="number" inputmode="decimal" step="any" value="20"></label>
+      </div>
+    </fieldset>
+  </form>
+
+  <section class="results" id="res" aria-live="polite">
+    <h2>Per good part</h2>
+    <p class="fix" hidden>Fix the marked fields to update the result.</p>
+    <dl class="res">
+      <dt>Material</dt><dd id="r-mat">-</dd>
+      <dt>Machine</dt><dd id="r-mach">-</dd>
+      <dt>Labour</dt><dd id="r-lab">-</dd>
+      <dt>Setup</dt><dd id="r-setup">-</dd>
+      <dt>Secondary operations</dt><dd id="r-sec">-</dd>
+      <dt>Tooling</dt><dd id="r-tool">-</dd>
+      <dt class="sum">Manufacturing cost</dt><dd class="sum" id="r-mfg">-</dd>
+      <dt>Overhead</dt><dd id="r-oh">-</dd>
+      <dt class="sum">Cost per part</dt><dd class="sum key" id="r-total">-</dd>
+      <dt>Price per part</dt><dd class="key" id="r-price">-</dd>
+      <dt>Price per 1,000</dt><dd id="r-1000">-</dd>
+    </dl>
+    <h3>For the order</h3>
+    <dl class="res">
+      <dt>Good parts per hour</dt><dd id="r-ph">-</dd>
+      <dt>Press hours with setup</dt><dd id="r-hours">-</dd>
+      <dt>Material to buy</dt><dd id="r-kg">-</dd>
+    </dl>
+    <p class="share"><a id="share" href="#">Link to these inputs</a></p>
+  </section>
+</div>
+
+<h2>How it works</h2>
+<pre class="formula">Yield            y = 1 - scrap / 100
+Hours per shot   h = cycle time / 3600
+Material         = (part weight + runner per shot / cavities) / 1000
+                   × price per kg / y
+Machine          = machine rate × h / cavities / OEE / y
+Labour           = operators × labour rate × h / cavities / OEE / y
+Setup            = setup hours × setup rate / order quantity
+Tooling          = mold cost / parts it is spread over
+Cost             = (all of the above + secondary) × (1 + overhead / 100)
+Price            = cost / (1 - margin / 100)
+
+Good parts per hour = 3600 / cycle time × OEE × cavities × y</pre>
+<p>The machine and labour lines divide by the OEE because a press that runs 80 % of the time at the planned cycle makes 80 % of the parts the cycle time promises. They divide by the yield because scrapped parts used the same press time.</p>
+
+<h2>Worked example</h2>
+<div class="example">
+  <p>A rubber part of 12 g in a 24 cavity compression mold, 40 g of flash per shot, compound at 5.20 per kg. Cycle 300 s, press 32 per hour, half an operator at 18 per hour, OEE 80 %, scrap 3 %. Order of 5,000, setup 2 h at 50 per hour, deflashing 0.01 per part, a 6,000 mold spread over 100,000 parts, overhead 15 %, margin 20 %.</p>
+  <p>Material (12 + 40 / 24) / 1000 × 5.20 / 0.97 = 0.0733. Machine 32 × 300 / 3600 / 24 / 0.80 / 0.97 = 0.1432. Labour 0.5 × 18 × 300 / 3600 / 24 / 0.80 / 0.97 = 0.0403. Setup 2 × 50 / 5000 = 0.0200. Secondary 0.0100. Tooling 6000 / 100000 = 0.0600.</p>
+  <p>Manufacturing cost 0.3467. With 15 % overhead the cost is <strong>0.3987 per part</strong>; with a 20 % margin the price is 0.3987 / 0.80 = <strong>0.4984 per part</strong>, 498.41 per 1,000.</p>
+  <p>Good parts per hour 3600 / 300 × 0.80 × 24 × 0.97 = <strong>223.5</strong>. The order takes 5000 / 223.5 + 2 = 24.4 press hours and 70.4 kg of compound.</p>
+</div>
+
+<section class="faq">
+  <h2>Questions</h2>
+  <details open>
+    <summary>What does OEE mean here?</summary>
+    <p>The share of planned time the press really makes shots at the planned cycle: stops and slow cycles taken out. Scrap is entered separately, so do not count quality losses in the OEE as well.</p>
+  </details>
+  <details>
+    <summary>Why is scrap spread over the good parts?</summary>
+    <p>You pay for the material and the press time of the scrapped parts too. Dividing by the yield puts that cost on the parts you can sell.</p>
+  </details>
+  <details>
+    <summary>Is the margin the same as a markup?</summary>
+    <p>No. Margin here is on the price: a 20 % margin means 20 % of the price is profit, price = cost / 0.80. A 20 % markup is cost × 1.20, which is only a 16.7 % margin.</p>
+  </details>
+</section>
+
+<aside class="product">
+  <span class="tag">Related tool</span>
+  <h2>Injection Molding Cost Calculator (Excel)</h2>
+  <p>The same cost model in an Excel workbook, with what a quote needs on top: price breaks for 8 order quantities, a cavity count optimizer, a printable customer quote and a library of 26 rubbers and plastics. For plastic and rubber parts, no macros. There is also a free one-sheet quick version.</p>
+  <div class="links">
+    <a class="btn" href="https://shopfloortools.gumroad.com/l/molded-part-cost-calculator">See the Excel calculator</a>
+    <a class="btn light" href="https://shopfloortools.gumroad.com/l/injection-molding-cost-calculator-free">Free quick version</a>
+  </div>
+</aside>
+
+<nav class="related" aria-label="Other calculators">
+  <h2>Other calculators</h2>
+  <ul>
+    <li><a href="mold-shrinkage-calculator.html">Mold shrinkage: mold size from part size</a></li>
+    <li><a href="multi-cavity-mold-layout-calculator.html">Multi-cavity mold layout: pitch and plate size</a></li>
+    <li><a href="compression-molding-tonnage-calculator.html">Compression molding press tonnage</a></li>
+    <li><a href="cnc-hourly-rate-quote-calculator.html">CNC machine hourly rate and job quote</a></li>
+  </ul>
+</nav>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <p>Shopfloor Tools: free calculators for molding and machining shops. Nothing you type leaves your browser.</p>
+  <p>Results are estimates. Check them before you quote or cut steel. <a href="https://shopfloortools.gumroad.com">Excel tools and guides</a></p>
+</div></footer>
+
+<script src="assets/calc.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(function () {
+  var C = ST.calc, U = ST.ui;
+  var ids = ['weight', 'waste', 'matprice', 'cav', 'cycle', 'mrate', 'ops', 'lrate', 'oee', 'scrap',
+    'qty', 'setuph', 'setuprate', 'sec', 'mold', 'amort', 'overhead', 'margin'];
+  U.page({
+    form: 'f-cost', results: 'res', share: 'share',
+    read: function () {
+      var o = {};
+      ids.forEach(function (id) { o[id] = U.num(id); });
+      return o;
+    },
+    calc: C.partCost,
+    render: function (r) {
+      U.setText('r-mat', U.money(r.mat));
+      U.setText('r-mach', U.money(r.mach));
+      U.setText('r-lab', U.money(r.lab));
+      U.setText('r-setup', U.money(r.setup));
+      U.setText('r-sec', U.money(r.sec));
+      U.setText('r-tool', U.money(r.tool));
+      U.setText('r-mfg', U.money(r.mfg));
+      U.setText('r-oh', U.money(r.overheadCost));
+      U.setText('r-total', U.money(r.total));
+      U.setText('r-price', U.money(r.price));
+      U.setText('r-1000', U.fmt(r.per1000, 2));
+      U.setText('r-ph', U.fmt(r.partsH, 1));
+      U.setText('r-hours', U.fmt(r.orderH, 1) + ' h');
+      U.setText('r-kg', U.fmt(r.kgOrder, 1) + ' kg');
+    }
+  });
+})();
+</script>
+</body>
+</html>

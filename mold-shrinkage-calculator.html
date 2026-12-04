@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mold Shrinkage Calculator for Rubber and Plastic Parts | Shopfloor Tools</title>
+<meta name="description" content="Free mold shrinkage calculator: enter part dimensions and shrink %, get the scale factor and the mold size to cut. Typical shrink for rubber and plastics.">
+<link rel="canonical" href="https://emremremre.github.io/shopfloor-tools/mold-shrinkage-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shopfloor Tools">
+<meta property="og:title" content="Mold Shrinkage Calculator for Rubber and Plastic Parts">
+<meta property="og:description" content="Scale factor and mold dimensions from part dimensions and shrink %. Typical shrink values for rubber and plastics.">
+<meta property="og:url" content="https://emremremre.github.io/shopfloor-tools/mold-shrinkage-calculator.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "Mold Shrinkage Calculator",
+      "url": "https://emremremre.github.io/shopfloor-tools/mold-shrinkage-calculator.html",
+      "description": "Scale factor and mold dimensions from part dimensions and shrink percentage, for rubber and plastic molds. Also finds the real shrink from a tryout.",
+      "applicationCategory": "DesignApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is the shrink the same in every direction?",
+          "acceptedAnswer": { "@type": "Answer", "text": "For most rubber parts one uniform factor works. Thin flat parts can shrink more in thickness, and glass filled plastics shrink less along the flow than across it. Use a different factor per axis only when you have measured data that shows it." }
+        },
+        {
+          "@type": "Question",
+          "name": "Do metal inserts shrink with the part?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. A metal insert keeps its size. Cut insert pockets and locators at the insert's own size plus the fit, never scaled." }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does my supplier's shrink differ from the table?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Filler level, cure and post-cure all change the shrink. The supplier's value for your exact compound beats a general table, and your own measured value from an earlier mold with the same compound beats both." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html">Shopfloor <span>Tools</span></a>
+  <nav><a href="index.html">All calculators</a><a href="https://shopfloortools.gumroad.com">Excel tools</a></nav>
+</div></header>
+
+<main class="wrap">
+<p class="crumbs"><a href="index.html">Calculators</a> / Mold shrinkage</p>
+<h1>Mold shrinkage calculator</h1>
+<p class="lead">Rubber and plastic shrink as they cool, so the mold is cut bigger than the part. Enter the shrink of your material and the part dimensions from the drawing. You get the scale factor and the size to cut in the mold.</p>
+<noscript><p><strong>This calculator needs JavaScript.</strong> The formula and the worked example below let you do it by hand.</p></noscript>
+
+<div class="calc">
+  <form class="calc-form" id="f-shrink" novalidate>
+    <fieldset>
+      <legend>Material</legend>
+      <div class="fields">
+        <label class="f"><span>Material <i>(fills the shrink)</i></span>
+          <select id="mat" data-noshare>
+            <option value="">Custom value</option>
+            <optgroup label="Rubber">
+              <option value="1.6">NR, NBR, SBR</option>
+              <option value="2.0">EPDM, HNBR</option>
+              <option value="1.8">CR</option>
+              <option value="2.2">ACM</option>
+              <option value="3.0">VMQ (silicone)</option>
+              <option value="3.3">FVMQ</option>
+              <option value="2.8">FKM, post-cured</option>
+            </optgroup>
+            <optgroup label="Plastics, unfilled">
+              <option value="0.5">ABS</option>
+              <option value="0.6">PC</option>
+              <option value="0.45">PS</option>
+              <option value="1.6">PP</option>
+              <option value="2.0">HDPE</option>
+              <option value="2.0">POM</option>
+              <option value="1.5">PA66</option>
+            </optgroup>
+            <optgroup label="Plastics, glass filled">
+              <option value="0.5">PA66 GF30</option>
+            </optgroup>
+          </select>
+        </label>
+        <label class="f"><span>Shrink <i>%</i></span>
+          <input id="shrink" type="number" inputmode="decimal" step="any" value="2.0">
+        </label>
+      </div>
+      <label class="f"><span>Shrink is given on</span>
+        <select id="basis">
+          <option value="part">Part size (usual for rubber)</option>
+          <option value="mold">Mold size (ISO 294-4, plastics)</option>
+        </select>
+      </label>
+    </fieldset>
+    <fieldset>
+      <legend>Part dimensions</legend>
+      <div class="fields">
+        <label class="f"><span>Dimension 1</span><input id="d1" type="number" inputmode="decimal" step="any" value="30"></label>
+        <label class="f"><span>Dimension 2</span><input id="d2" type="number" inputmode="decimal" step="any" value="4"></label>
+        <label class="f"><span>Dimension 3</span><input id="d3" type="number" inputmode="decimal" step="any" value="10"></label>
+        <label class="f"><span>Dimension 4</span><input id="d4" type="number" inputmode="decimal" step="any"></label>
+        <label class="f"><span>Dimension 5</span><input id="d5" type="number" inputmode="decimal" step="any"></label>
+        <label class="f"><span>Dimension 6</span><input id="d6" type="number" inputmode="decimal" step="any"></label>
+      </div>
+      <p class="hint">From the drawing, in mm or inch. Leave unused rows empty.</p>
+    </fieldset>
+  </form>
+
+  <section class="results" id="res" aria-live="polite">
+    <h2>Mold dimensions</h2>
+    <p class="fix" hidden>Fix the marked fields to update the result.</p>
+    <dl class="res"><dt>Scale factor</dt><dd class="key" id="r-factor">-</dd></dl>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th class="n">Part</th><th class="n">Mold</th><th class="n">Added</th></tr></thead>
+        <tbody id="r-rows"></tbody>
+      </table>
+    </div>
+    <p class="note">The unit stays the same: mm in, mm out.</p>
+    <p class="share"><a id="share" href="#">Link to these inputs</a></p>
+  </section>
+</div>
+
+<h2>Find the real shrink from a tryout</h2>
+<p>Measure the first good parts at room temperature once they have settled, typically the next day, and after post-cure if the compound gets one. Compare with the same dimension in the mold.</p>
+<div class="calc">
+  <form class="calc-form" id="f-try" novalidate>
+    <fieldset>
+      <legend>Tryout</legend>
+      <div class="fields">
+        <label class="f"><span>Mold dimension</span><input id="tmold" type="number" inputmode="decimal" step="any" value="30.6"></label>
+        <label class="f"><span>Measured part</span><input id="tpart" type="number" inputmode="decimal" step="any" value="30.05"></label>
+      </div>
+    </fieldset>
+  </form>
+  <section class="results" id="res-try" aria-live="polite">
+    <h2>Measured shrink</h2>
+    <p class="fix" hidden>Fix the marked fields to update the result.</p>
+    <dl class="res">
+      <dt>On part size</dt><dd class="key" id="t-part">-</dd>
+      <dt>On mold size</dt><dd id="t-mold">-</dd>
+      <dt>Mold minus part</dt><dd id="t-diff">-</dd>
+    </dl>
+  </section>
+</div>
+
+<h2>How it works</h2>
+<pre class="formula">Shrink S given on part size:  F = 1 + S / 100
+Shrink S given on mold size:  F = 1 / (1 - S / 100)
+Mold dimension                = part dimension × F
+
+Measured shrink on part size  = (mold - part) / part × 100
+Measured shrink on mold size  = (mold - part) / mold × 100</pre>
+<p>Both definitions are in use. Rubber shops and most rubber data sheets give the shrink on the part size. ISO 294-4, the test standard for plastics, measures it on the mold size. At 2 % the two factors are 1.02000 and 1.02041, about 0.01 mm apart on a 30 mm part. It starts to matter on large parts and tight tolerances, so check which one your data sheet uses.</p>
+
+<h2>Worked example</h2>
+<div class="example">
+  <p>An EPDM seal: outside diameter 30.00 mm, flange height 4.00 mm, a 10.00 mm hole. Shrink 2.0 % on part size.</p>
+  <p>F = 1 + 2.0 / 100 = 1.020. Cavity diameter 30.00 × 1.020 = <strong>30.60 mm</strong>. Flange height in the mold <strong>4.08 mm</strong>. Core pin for the hole <strong>10.20 mm</strong>.</p>
+  <p>The first parts measure 30.05 mm. (30.60 - 30.05) / 30.05 × 100 = <strong>1.83 %</strong>. Write that down and use 1.8 % for the next mold with this compound.</p>
+</div>
+
+<h3>Do not mix scaled and unscaled values</h3>
+<p>Once the model is scaled, every value you type must be a scaled value. The classic mistake: reading the flange height (4.00) from the drawing and putting the parting plane there in a model scaled to 4.08. Every cavity then gets a 0.08 mm step at the flash line. Read values from the scaled model, not from the drawing.</p>
+
+<h3>Cut on the steel-safe side</h3>
+<p>When you are not sure of the shrink, cut so that steel can still be removed. A cavity can be opened up after tryout; making it smaller means welding or a new insert. Cut outside dimensions of the part on the small side (lower shrink) and core pins for holes on the large side, then correct after the first parts are measured.</p>
+
+<h2>Typical shrink values</h2>
+<p>Starting values from published data sheets. Your compound supplier's value beats this table, and your own measured value from an earlier mold beats both.</p>
+<div class="tablewrap">
+  <table>
+    <thead><tr><th>Material</th><th class="n">Typical linear shrink</th><th class="n">Start with</th></tr></thead>
+    <tbody>
+      <tr><td>NR, NBR, SBR</td><td class="n">1.2 to 2.0 %</td><td class="n">1.6 %</td></tr>
+      <tr><td>EPDM, HNBR</td><td class="n">1.5 to 2.5 %</td><td class="n">2.0 %</td></tr>
+      <tr><td>CR (neoprene)</td><td class="n">1.5 to 2.2 %</td><td class="n">1.8 %</td></tr>
+      <tr><td>ACM</td><td class="n">2.0 to 2.5 %</td><td class="n">2.2 %</td></tr>
+      <tr><td>VMQ (silicone)</td><td class="n">2.5 to 4.0 %</td><td class="n">3.0 %</td></tr>
+      <tr><td>FVMQ (fluorosilicone)</td><td class="n">3.0 to 4.0 %</td><td class="n">3.3 %</td></tr>
+      <tr><td>FKM, post-cured</td><td class="n">2.5 to 3.5 %</td><td class="n">2.8 %</td></tr>
+      <tr><td>ABS</td><td class="n">0.4 to 0.7 %</td><td class="n">0.5 %</td></tr>
+      <tr><td>PC</td><td class="n">0.5 to 0.7 %</td><td class="n">0.6 %</td></tr>
+      <tr><td>PS</td><td class="n">0.3 to 0.6 %</td><td class="n">0.45 %</td></tr>
+      <tr><td>PP</td><td class="n">1.0 to 2.5 %</td><td class="n">1.6 %</td></tr>
+      <tr><td>HDPE</td><td class="n">1.5 to 3.0 %</td><td class="n">2.0 %</td></tr>
+      <tr><td>POM (acetal)</td><td class="n">1.8 to 2.5 %</td><td class="n">2.0 %</td></tr>
+      <tr><td>PA66, unfilled</td><td class="n">1.0 to 2.0 %</td><td class="n">1.5 %</td></tr>
+      <tr><td>PA66 GF30</td><td class="n">0.2 to 1.0 %</td><td class="n">0.5 %</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="small">Rubber: more filler means less shrink, and post-cured compounds (silicone, FKM) shrink further in the oven. Plastics: unfilled grades, molded and conditioned per the data sheet. Glass filled grades shrink less along the flow than across it.</p>
+
+<section class="faq">
+  <h2>Questions</h2>
+  <details open>
+    <summary>Is the shrink the same in every direction?</summary>
+    <p>For most rubber parts one uniform factor works. Thin flat parts can shrink more in thickness, and glass filled plastics shrink less along the flow than across it. Use a different factor per axis only when you have measured data that shows it.</p>
+  </details>
+  <details>
+    <summary>Do metal inserts shrink with the part?</summary>
+    <p>No. A metal insert keeps its size. Cut insert pockets and locators at the insert's own size plus the fit, never scaled.</p>
+  </details>
+  <details>
+    <summary>Why does my supplier's shrink differ from the table?</summary>
+    <p>Filler level, cure and post-cure all change the shrink. The supplier's value for your exact compound beats a general table, and your own measured value from an earlier mold with the same compound beats both.</p>
+  </details>
+</section>
+
+<aside class="product">
+  <span class="tag">Related tool</span>
+  <h2>Rubber Mold Design Guide (PDF)</h2>
+  <p>The shrink table, the scaled value trap and the steel-safe rule on this page come from a 32-page guide to compression and transfer molds. It goes on to parting lines, multi-cavity layout, plates, flash and overflow, clamp force and NC checks.</p>
+  <div class="links">
+    <a class="btn" href="https://shopfloortools.gumroad.com/l/rubber-mold-design-guide">See the guide</a>
+    <a class="btn light" href="https://shopfloortools.gumroad.com/l/rubber-mold-guide-sample">Free 7-page sample</a>
+  </div>
+</aside>
+
+<nav class="related" aria-label="Other calculators">
+  <h2>Other calculators</h2>
+  <ul>
+    <li><a href="multi-cavity-mold-layout-calculator.html">Multi-cavity mold layout: pitch and plate size</a></li>
+    <li><a href="compression-molding-tonnage-calculator.html">Compression molding press tonnage</a></li>
+    <li><a href="molded-part-cost-calculator.html">Molded part cost from cycle time</a></li>
+    <li><a href="cnc-hourly-rate-quote-calculator.html">CNC machine hourly rate and job quote</a></li>
+  </ul>
+</nav>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <p>Shopfloor Tools: free calculators for molding and machining shops. Nothing you type leaves your browser.</p>
+  <p>Results are estimates. Check them before you quote or cut steel. <a href="https://shopfloortools.gumroad.com">Excel tools and guides</a></p>
+</div></footer>
+
+<script src="assets/calc.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(function () {
+  var C = ST.calc, U = ST.ui;
+  U.preset('mat', 'shrink');
+  U.page({
+    form: 'f-shrink', results: 'res', share: 'share',
+    read: function () {
+      var dims = [];
+      for (var i = 1; i <= 6; i++) dims.push(U.num('d' + i));
+      return { shrink: U.num('shrink'), basis: U.val('basis'), dims: dims };
+    },
+    calc: C.shrinkage,
+    render: function (r) {
+      U.setText('r-factor', U.fmt(r.factor, 5));
+      var html = '';
+      r.rows.forEach(function (row) {
+        html += '<tr><td>' + row.n + '</td><td class="n">' + U.fmt(row.part, 3) + '</td><td class="n"><strong>' +
+          U.fmt(row.mold, 3) + '</strong></td><td class="n">+' + U.fmt(row.diff, 3) + '</td></tr>';
+      });
+      U.$('r-rows').innerHTML = html;
+    }
+  });
+  U.page({
+    form: 'f-try', results: 'res-try',
+    read: function () { return { tmold: U.num('tmold'), tpart: U.num('tpart') }; },
+    calc: C.shrinkTryout,
+    render: function (r) {
+      U.setText('t-part', U.fmt(r.onPart, 2) + ' %');
+      U.setText('t-mold', U.fmt(r.onMold, 2) + ' %');
+      U.setText('t-diff', U.fmt(r.diff, 3));
+    }
+  });
+})();
+</script>
+</body>
+</html>

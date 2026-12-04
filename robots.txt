@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://emremremre.github.io/shopfloor-tools/sitemap.xml
