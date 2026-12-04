@@ -136,6 +136,30 @@ pre.formula {
 
 .related ul { padding-left: 20px; }
 
+/* Index categories */
+.cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 4px; }
+.cats a {
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: .9rem;
+  color: var(--ink); text-decoration: none; background: #fff;
+}
+.cats a:hover { border-color: var(--ink); }
+.cat > h2 { margin-top: 30px; }
+.cat .cards { margin-top: 10px; }
+.card h3 { font-size: 1.04rem; margin: 0 0 6px; }
+.card h3 a { color: var(--ink); text-decoration: none; }
+.card h3 a:hover { text-decoration: underline; }
+
+/* Generated pages: text areas, status lines */
+textarea {
+  font: .95rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink); background: #fff;
+  width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--field); border-radius: 6px; resize: vertical;
+}
+textarea:focus { outline: 2px solid var(--ink); outline-offset: 1px; border-color: var(--ink); }
+textarea[aria-invalid="true"] { border-color: var(--err); background: var(--err-bg); }
+.results .status { font-weight: 600; color: var(--ink); margin: 10px 0 0; }
+.results .tablewrap { margin-top: 10px; }
+.results table { font-size: .9rem; }
+
 /* Footer */
 .foot { border-top: 1px solid var(--line); margin-top: 44px; padding: 18px 0 32px; color: var(--muted); font-size: .9rem; }
 .foot p { margin: 4px 0; }

@@ -270,7 +270,9 @@
     shrinkFactor: shrinkFactor, shrinkage: shrinkage, shrinkTryout: shrinkTryout,
     cavityLayout: cavityLayout, pressTonnage: pressTonnage, partCost: partCost,
     shopRate: shopRate, jobQuote: jobQuote,
-    units: { MPA_PER: MPA_PER, M2_PER: M2_PER, N_PER_TONNE_F: N_PER_TONNE_F, N_PER_US_TON_F: N_PER_US_TON_F }
+    units: { MPA_PER: MPA_PER, M2_PER: M2_PER, N_PER_TONNE_F: N_PER_TONNE_F, N_PER_US_TON_F: N_PER_US_TON_F },
+    // shared helpers for the group files (calc-*.js)
+    _h: { validate: validate, out: out, isNum: isNum, hasErr: hasErr, roundUp: roundUp }
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = calc;
