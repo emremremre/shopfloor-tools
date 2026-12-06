@@ -570,10 +570,137 @@
     });
   }
 
+  /* Tolerance stack-up ------------------------------------------------------- */
+  // One line per dimension: optional direction (+ or -), nominal, then the tolerance as ±t, as one value t (read
+  // as ±t) or as upper and lower deviation (+0.1 -0.05; a lower deviation without a sign is read as minus).
+  // Words before the numbers, or everything after them, are the name. Commas are decimal commas inside a number.
+  function stackLine(line) {
+    var toks = line.replace(/−/g, '-').replace(/\+\/-|\+-(?=\s|\d|\.)/g, '±').trim().split(/[\s;]+/);
+    var dir = 0, nums = [], words = [], symNext = false, dp = 0, rest = false, i;
+    for (i = 0; i < toks.length; i++) {
+      var t = toks[i];
+      if (t === '') continue;
+      if (rest) { words.push(t); continue; }
+      if ((t === '+' || t === '-') && nums.length === 0) {
+        if (dir !== 0) return { err: 'two direction signs.' };
+        dir = t === '+' ? 1 : -1; continue;
+      }
+      if (t === '±') { symNext = true; continue; }
+      var sym = symNext, s = t;
+      if (s.charAt(0) === '±') { sym = true; s = s.slice(1); }
+      if (s.indexOf(',') >= 0 && s.indexOf('.') < 0) s = s.replace(',', '.');
+      var v = /^[+-]?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+      if (!isFinite(v)) {
+        if (sym) return { err: '± must be followed by a number.' };
+        words.push(t); rest = nums.length > 0; continue;
+      }
+      var dot = s.indexOf('.');
+      if (dot >= 0) dp = Math.max(dp, s.length - dot - 1);
+      nums.push({ v: v, sym: sym, signed: /^[+-]/.test(s) });
+      symNext = false;
+    }
+    if (symNext) return { err: '± must be followed by a number.' };
+    if (nums.length < 2) return { err: 'needs a nominal size and a tolerance.' };
+    if (nums.length > 3) return { err: 'too many numbers: nominal, then one or two tolerance values.' };
+    var nom = nums[0];
+    if (nom.sym) return { err: 'the first number is the nominal size, without ±.' };
+    if (nom.v < 0) {
+      if (dir !== 0) return { err: 'two direction signs.' };
+      dir = -1;
+    }
+    if (dir === 0) dir = 1;
+    var up, lo;
+    if (nums.length === 2) {
+      var a = nums[1];
+      if (a.signed && !a.sym) return { err: 'one signed deviation. Give both, for example +0 -0.12, or ±0.12.' };
+      up = Math.abs(a.v); lo = -Math.abs(a.v);
+    } else {
+      if (nums[1].sym || nums[2].sym) return { err: 'use either ± or an upper and a lower deviation.' };
+      up = nums[1].v;
+      lo = nums[2].signed ? nums[2].v : -nums[2].v;
+      if (up < lo) return { err: 'the upper deviation is below the lower one.' };
+    }
+    return { dir: dir, nom: Math.abs(nom.v), up: up, lo: lo, name: words.join(' '), dp: dp };
+  }
+
+  function fixed(v, d) {
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  // inp: { tdata, tk: 3|4|5 (each tolerance is ±k sigma), tmin, tmax (gap limits, optional) }
+  function toleranceStack(inp) {
+    var e = {}, k = inp.tk, i;
+    if ([3, 4, 5].indexOf(k) < 0) e.tk = 'Choose 3, 4 or 5.';
+    var has = function (f) { return inp[f] !== null && inp[f] !== undefined; };
+    if (has('tmin')) validate(inp, [['tmin', {}]], e);
+    if (has('tmax')) validate(inp, [['tmax', {}]], e);
+    if (!e.tmin && !e.tmax && has('tmin') && has('tmax') && !(inp.tmax > inp.tmin)) e.tmax = 'Must be more than the smallest gap.';
+    if (hasErr(e)) return out(e);
+    var lines = String(inp.tdata || '').split(/\r?\n/), dims = [];
+    for (i = 0; i < lines.length; i++) {
+      if (lines[i].trim() === '') continue;
+      var p = stackLine(lines[i]);
+      if (p.err) return out({ tdata: 'Line ' + (i + 1) + ': ' + p.err });
+      dims.push(p);
+    }
+    if (dims.length < 2) return out({ tdata: 'Enter at least 2 dimensions, one per line.' });
+    if (dims.length > 40) return out({ tdata: 'At most 40 dimensions.' });
+    var dp = 0, nominal = 0, mean = 0, wc = 0, ss = 0;
+    dims.forEach(function (q) {
+      q.mid = q.nom + (q.up + q.lo) / 2; q.t = (q.up - q.lo) / 2;
+      nominal += q.dir * q.nom; mean += q.dir * q.mid; wc += q.t; ss += q.t * q.t;
+      dp = Math.max(dp, q.dp);
+    });
+    if (!(wc > 0)) return out({ tdata: 'Every tolerance is zero.' });
+    var rss = Math.sqrt(ss), sigma = rss / k, d = Math.min(dp, 5) + 1;
+    var tmin = has('tmin') ? inp.tmin : null, tmax = has('tmax') ? inp.tmax : null;
+    var dev = function (v) { return v === 0 ? '0' : (v > 0 ? '+' : '-') + fixed(Math.abs(v), Math.min(dp, 6)); };
+    var top = null, rows = dims.map(function (q, j) {
+      var r = { name: q.name || 'Dimension ' + (j + 1), nomTxt: (q.dir > 0 ? '+' : '-') + fixed(q.nom, Math.min(dp, 6)),
+        tolTxt: (q.up === -q.lo ? '±' + fixed(q.up, Math.min(dp, 6)) : dev(q.up) + ' / ' + dev(q.lo)),
+        wcShare: q.t / wc * 100, rssShare: q.t * q.t / ss * 100 };
+      if (!top || r.rssShare > top.rssShare) top = r;
+      return r;
+    });
+    var res = { n: dims.length, nominal: nominal, mean: mean, wc: wc, wcMin: mean - wc, wcMax: mean + wc, rss: rss,
+      rssMin: mean - rss, rssMax: mean + rss, sigma: sigma, rows: rows, pLow: null, pHigh: null, ppm: null, cpk: null };
+    res.txt = { nominal: fixed(nominal, d), mean: fixed(mean, d), wc: '±' + fixed(wc, d), wcMin: fixed(res.wcMin, d),
+      wcMax: fixed(res.wcMax, d), rss: '±' + fixed(rss, d), rssMin: fixed(res.rssMin, d), rssMax: fixed(res.rssMax, d),
+      sigma: fixed(sigma, d + 1) };
+    var eps = 1e-9 * Math.max(1, Math.abs(mean) + wc), verdict = '';
+    if (tmin !== null || tmax !== null) {
+      var cp = [];
+      if (tmin !== null) { res.pLow = tail((mean - tmin) / sigma); cp.push(mean - tmin); }
+      if (tmax !== null) { res.pHigh = tail((tmax - mean) / sigma); cp.push(tmax - mean); }
+      res.ppm = ((res.pLow || 0) + (res.pHigh || 0)) * 1e6;
+      res.cpk = Math.min.apply(null, cp) / (3 * sigma);
+      var side = function (lo, hi) {
+        var a = tmin !== null && lo < tmin - eps, b = tmax !== null && hi > tmax + eps;
+        return a && b ? 'at both ends' : (a ? 'below the smallest gap' : (b ? 'above the largest gap' : ''));
+      };
+      var wcOut = side(res.wcMin, res.wcMax), rssOut = side(res.rssMin, res.rssMax);
+      if (!wcOut) verdict = 'Worst case: inside the limits. Every assembly fits, even with all parts at their tolerance limits.';
+      else if (!rssOut) verdict = 'Worst case: outside the limits, ' + wcOut + '. RSS: inside. The design works statistically ' +
+        'if the parts are made centred and capable; the expected share outside is shown above.';
+      else verdict = 'RSS: outside the limits too, ' + rssOut + '. Change the nominal, tighten the biggest contributors or ' +
+        'widen the gap limits.';
+    }
+    res.verdict = verdict;
+    var notes = [];
+    if (res.wcMin < -eps) notes.push('A negative gap means the parts overlap (interference).');
+    if (dims.length <= 3) notes.push('RSS assumes several independent dimensions from centred, capable processes. With only ' +
+      dims.length + ' it is optimistic: rely on the worst case.');
+    if (top.rssShare >= 50) notes.push(top.name + ' alone gives ' + Math.round(top.rssShare) + ' % of the RSS variation: ' +
+      'tightening it helps most.');
+    res.note = notes.join(' ');
+    return out(e, res);
+  }
+
   var fns = { oee: oee, taktTime: taktTime, processCapability: processCapability, parseValues: parseValues, erfc: erfc,
     actionPriority: actionPriority, apLookup: apLookup,
     normInv: normInv, sigmaLevel: sigmaLevel, controlLimits: controlLimits, aqlPlan: aqlPlan, binomCdf: binomCdf,
-    poisCdf: poisCdf, gageRR: gageRR };
+    poisCdf: poisCdf, gageRR: gageRR, toleranceStack: toleranceStack, stackLine: stackLine };
   if (typeof module !== 'undefined' && module.exports) module.exports = fns;
   else { for (var k in fns) root.ST.calc[k] = fns[k]; }
 })(this);
