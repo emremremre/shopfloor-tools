@@ -155,7 +155,85 @@
     });
   }
 
-  var fns = { oee: oee, taktTime: taktTime, processCapability: processCapability, parseValues: parseValues, erfc: erfc };
+  /* Action Priority (PFMEA, AIAG-VDA method) ------------------------------ */
+  // inp: { aps, apo, apd } severity, occurrence and detection ratings, 1 to 10
+  function apLookup(s, o, d) {
+    if (s >= 9) {
+      if (o >= 6) return 'H';
+      if (o >= 4) return d >= 2 ? 'H' : 'M';
+      if (o >= 2) return d >= 7 ? 'H' : (d >= 5 ? 'M' : 'L');
+      return 'L';
+    }
+    if (s >= 7) {
+      if (o >= 8) return 'H';
+      if (o >= 6) return d >= 2 ? 'H' : 'M';
+      if (o >= 4) return d >= 7 ? 'H' : 'M';
+      if (o >= 2) return d >= 5 ? 'M' : 'L';
+      return 'L';
+    }
+    if (s >= 4) {
+      if (o >= 8) return d >= 5 ? 'H' : 'M';
+      if (o >= 6) return d >= 2 ? 'M' : 'L';
+      if (o >= 4) return d >= 7 ? 'M' : 'L';
+      return 'L';
+    }
+    if (s >= 2) return (o >= 8 && d >= 5) ? 'M' : 'L';
+    return 'L';
+  }
+
+  function band(v, cuts) {          // cuts from high to low, e.g. [9, 7, 4, 2, 1]
+    for (var i = 0; i < cuts.length; i++) {
+      if (v >= cuts[i]) {
+        var hi = i === 0 ? 10 : cuts[i - 1] - 1;
+        return hi === cuts[i] ? String(hi) : cuts[i] + ' to ' + hi;
+      }
+    }
+    return '';
+  }
+
+  var AP_NAME = { H: 'High', M: 'Medium', L: 'Low' };
+  var AP_RANK = { H: 3, M: 2, L: 1 };
+
+  // the smallest change of one rating (others kept) that gives a lower AP; null if none does
+  function apStep(s, o, d, which) {
+    var now = AP_RANK[apLookup(s, o, d)], v = which === 'o' ? o : d;
+    for (var x = v - 1; x >= 1; x--) {
+      var a = which === 'o' ? apLookup(s, x, d) : apLookup(s, o, x);
+      if (AP_RANK[a] < now) return { to: x, ap: a };
+    }
+    return null;
+  }
+
+  function actionPriority(inp) {
+    var e = validate(inp, [['aps', { ge: 1, le: 10, int: true }], ['apo', { ge: 1, le: 10, int: true }],
+      ['apd', { ge: 1, le: 10, int: true }]]);
+    if (hasErr(e)) return out(e);
+    var s = inp.aps, o = inp.apo, d = inp.apd, ap = apLookup(s, o, d);
+    var meaning = {
+      H: 'High: the team has to act to improve prevention or detection, or write down why the current ' +
+        'controls are enough.',
+      M: 'Medium: the team should act to improve the controls, or record why it does not.',
+      L: 'Low: action is optional. Keep the row and review it when the process changes.'
+    }[ap];
+    var steps = [];
+    if (ap !== 'L') {
+      var so = apStep(s, o, d, 'o'), sd = apStep(s, o, d, 'd');
+      steps.push(so ? 'Occurrence down to ' + so.to + ' gives ' + AP_NAME[so.ap] + '.' :
+        'No occurrence rating alone brings it lower.');
+      steps.push(sd ? 'Detection down to ' + sd.to + ' gives ' + AP_NAME[sd.ap] + '.' :
+        'No detection rating alone brings it lower.');
+    }
+    var note = s >= 9 ? 'Severity ' + s + ': only a design change lowers the severity rating. Better ' +
+      'detection does not.' : '';
+    return out(e, {
+      ap: ap, apName: AP_NAME[ap], meaning: meaning, next: steps.join(' '), note: note,
+      sBand: band(s, [9, 7, 4, 2, 1]), oBand: band(o, [8, 6, 4, 2, 1]), dBand: band(d, [7, 5, 2, 1]),
+      rpn: s * o * d
+    });
+  }
+
+  var fns = { oee: oee, taktTime: taktTime, processCapability: processCapability, parseValues: parseValues, erfc: erfc,
+    actionPriority: actionPriority, apLookup: apLookup };
   if (typeof module !== 'undefined' && module.exports) module.exports = fns;
   else { for (var k in fns) root.ST.calc[k] = fns[k]; }
 })(this);
