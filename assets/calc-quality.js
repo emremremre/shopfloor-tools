@@ -1,5 +1,5 @@
 /* Shopfloor Tools: production and quality calculators (OEE, takt time, process capability, Action
-   Priority, sigma level, control chart limits, AQL sampling plans).
+   Priority, sigma level, control chart limits, AQL sampling plans, Gage R&R).
    Same rules as calc.js: pure functions returning { errors, result }. Loaded after calc.js. */
 (function (root) {
   'use strict';
@@ -494,10 +494,86 @@
     });
   }
 
+  /* Gage R&R, average and range method ----------------------------------------- */
+  // AIAG MSA constants: K1 by trials, K2 by operators, K3 by parts (1 / d2*).
+  var GK1 = { 2: 0.8862, 3: 0.5908 }, GK2 = { 2: 0.7071, 3: 0.5231 };
+  var GK3 = { 2: 0.7071, 3: 0.5231, 4: 0.4467, 5: 0.4030, 6: 0.3742, 7: 0.3534, 8: 0.3375, 9: 0.3249, 10: 0.3146 };
+  var GD4 = { 2: 3.267, 3: 2.574 };
+  var OPS = 'ABC';
+
+  // inp: { gops: 2|3, gtr: 2|3, gdata: one line per operator and trial (A1, A2, .., B1, ..), gtol (optional) }
+  function gageRR(inp) {
+    var e = {}, ops = inp.gops, tr = inp.gtr, i, o, t, p;
+    if (!GK2[ops]) e.gops = 'Choose 2 or 3.';
+    if (!GK1[tr]) e.gtr = 'Choose 2 or 3.';
+    if (inp.gtol !== null && inp.gtol !== undefined) validate(inp, [['gtol', { gt: 0 }]], e);
+    if (hasErr(e)) return out(e);
+    var lines = String(inp.gdata || '').split(/\r?\n/).filter(function (s) { return s.trim() !== ''; }), rows = [];
+    if (lines.length !== ops * tr) {
+      return out({ gdata: 'Need ' + ops * tr + ' lines (' + ops + ' operators × ' + tr + ' trials), found ' +
+        lines.length + '.' });
+    }
+    for (i = 0; i < lines.length; i++) {
+      var v = parseValues(lines[i]);
+      if (v === null) return out({ gdata: 'Line ' + (i + 1) + ': only numbers.' });
+      rows.push(v);
+    }
+    var n = rows[0].length;
+    for (i = 1; i < rows.length; i++) {
+      if (rows[i].length !== n) return out({ gdata: 'Line ' + (i + 1) + ' has ' + rows[i].length + ' values, line 1 has ' + n + '.' });
+    }
+    if (!GK3[n]) return out({ gdata: 'Each line needs 2 to 10 parts, found ' + n + '.' });
+    // x[o][t][p]
+    var x = [];
+    for (o = 0; o < ops; o++) { x.push([]); for (t = 0; t < tr; t++) x[o].push(rows[o * tr + t]); }
+    var opRows = [], rsum = 0, xa = [], ranges = [];
+    for (o = 0; o < ops; o++) {
+      var s = 0, rs = 0;
+      for (p = 0; p < n; p++) {
+        var lo = Infinity, hi = -Infinity;
+        for (t = 0; t < tr; t++) { s += x[o][t][p]; lo = Math.min(lo, x[o][t][p]); hi = Math.max(hi, x[o][t][p]); }
+        rs += hi - lo;
+        ranges.push({ op: OPS.charAt(o), part: p + 1, range: hi - lo });
+      }
+      xa.push(s / (tr * n));
+      opRows.push({ op: OPS.charAt(o), avg: s / (tr * n), rbar: rs / n });
+      rsum += rs / n;
+    }
+    var rbb = rsum / ops, xdiff = Math.max.apply(null, xa) - Math.min.apply(null, xa), pav = [];
+    for (p = 0; p < n; p++) {
+      var ps = 0;
+      for (o = 0; o < ops; o++) for (t = 0; t < tr; t++) ps += x[o][t][p];
+      pav.push(ps / (ops * tr));
+    }
+    var rp = Math.max.apply(null, pav) - Math.min.apply(null, pav);
+    var ev = rbb * GK1[tr], av2 = Math.pow(xdiff * GK2[ops], 2) - ev * ev / (n * tr), av = av2 > 0 ? Math.sqrt(av2) : 0;
+    var grr = Math.sqrt(ev * ev + av * av), pv = rp * GK3[n], tv = Math.sqrt(grr * grr + pv * pv);
+    if (!(grr > 0)) return out({ gdata: 'No measurement variation at all: check the data and the gauge resolution.' });
+    if (!(pv > 0)) return out({ gdata: 'All part averages are the same: use parts that cover the process range.' });
+    var pct = grr / tv * 100, ndc = Math.floor(1.41 * pv / grr), ucl = GD4[tr] * rbb, over = [];
+    ranges.forEach(function (q) { if (q.range > ucl + 1e-12) over.push('operator ' + q.op + ' part ' + q.part); });
+    var notes = [];
+    if (over.length) notes.push('Ranges above the range chart limit (' + ucl.toPrecision(3) + '): ' + over.join(', ') +
+      '. Repeat those measurements or find out why before you trust the study.');
+    if (av === 0) notes.push('The operator term came out below zero and is set to 0.');
+    if (n < 10) notes.push('The usual study uses 10 parts; with ' + n + ' the result is less certain.');
+    var verdict = (pct < 10 ? 'Acceptable: %GRR is below 10 %.' : (pct <= 30 ?
+      'May be acceptable: %GRR is between 10 and 30 %. It depends on the use of the gauge and the cost of a better ' +
+      'one, and the customer often has to agree.' : 'Not acceptable: %GRR is above 30 %. Improve the measurement system.')) +
+      (ndc < 5 ? ' Only ' + ndc + ' distinct categories: the gauge cannot tell the parts apart well enough (5 or more ' +
+        'is the usual minimum).' : '');
+    var tol = (inp.gtol === null || inp.gtol === undefined) ? null : inp.gtol;
+    return out(e, {
+      n: n, ev: ev, av: av, grr: grr, pv: pv, tv: tv, pct: pct, pctEV: ev / tv * 100, pctAV: av / tv * 100,
+      pctPV: pv / tv * 100, ndc: ndc, pctTol: tol === null ? null : 600 * grr / tol,
+      rbb: rbb, xdiff: xdiff, rp: rp, ucl: ucl, opRows: opRows, verdict: verdict, note: notes.join(' ')
+    });
+  }
+
   var fns = { oee: oee, taktTime: taktTime, processCapability: processCapability, parseValues: parseValues, erfc: erfc,
     actionPriority: actionPriority, apLookup: apLookup,
     normInv: normInv, sigmaLevel: sigmaLevel, controlLimits: controlLimits, aqlPlan: aqlPlan, binomCdf: binomCdf,
-    poisCdf: poisCdf };
+    poisCdf: poisCdf, gageRR: gageRR };
   if (typeof module !== 'undefined' && module.exports) module.exports = fns;
   else { for (var k in fns) root.ST.calc[k] = fns[k]; }
 })(this);
