@@ -1,4 +1,5 @@
-/* Shopfloor Tools: production and quality calculators (OEE, takt time, process capability).
+/* Shopfloor Tools: production and quality calculators (OEE, takt time, process capability, Action
+   Priority, sigma level, control chart limits, AQL sampling plans).
    Same rules as calc.js: pure functions returning { errors, result }. Loaded after calc.js. */
 (function (root) {
   'use strict';
@@ -232,8 +233,271 @@
     });
   }
 
+  /* Sigma level and DPMO ---------------------------------------------------- */
+  // Inverse of the standard normal distribution, Acklam's algorithm (relative error below 1.2e-9).
+  var NA = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02,
+    -3.066479806614716e+01, 2.506628277459239e+00];
+  var NB = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01,
+    -1.328068155288572e+01];
+  var NC = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00,
+    4.374664141464968e+00, 2.938163982698783e+00];
+  var ND = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  function normInv(p) {
+    var q, r;
+    if (p > 1 - 0.02425) return -normInv(1 - p);
+    if (p < 0.02425) {
+      q = Math.sqrt(-2 * Math.log(p));
+      return (((((NC[0] * q + NC[1]) * q + NC[2]) * q + NC[3]) * q + NC[4]) * q + NC[5]) /
+        ((((ND[0] * q + ND[1]) * q + ND[2]) * q + ND[3]) * q + 1);
+    }
+    q = p - 0.5; r = q * q;
+    return (((((NA[0] * r + NA[1]) * r + NA[2]) * r + NA[3]) * r + NA[4]) * r + NA[5]) * q /
+      (((((NB[0] * r + NB[1]) * r + NB[2]) * r + NB[3]) * r + NB[4]) * r + 1);
+  }
+
+  // inp: { smode: 'count'|'dpmo'|'yield', sunits, sopp, sdef, sdpmo, syield (%), sshift: 1.5 or 0 }
+  function sigmaLevel(inp) {
+    var e = {}, shift = inp.sshift, dpo, dpu = null, opps = null;
+    if (shift !== 0 && shift !== 1.5) e.sshift = 'Choose 1.5 or 0.';
+    if (inp.smode === 'count') {
+      validate(inp, [['sunits', { gt: 0, int: true }], ['sopp', { ge: 1, int: true }], ['sdef', { ge: 0, int: true }]], e);
+      if (!hasErr(e) && inp.sdef > inp.sunits * inp.sopp) e.sdef = 'Cannot be more than units × opportunities.';
+      if (hasErr(e)) return out(e);
+      opps = inp.sunits * inp.sopp;
+      dpo = inp.sdef / opps;
+      dpu = inp.sdef / inp.sunits;
+    } else if (inp.smode === 'dpmo') {
+      validate(inp, [['sdpmo', { ge: 0, lt: 1000000 }]], e);
+      if (hasErr(e)) return out(e);
+      dpo = inp.sdpmo / 1e6;
+    } else if (inp.smode === 'yield') {
+      validate(inp, [['syield', { gt: 0, le: 100 }]], e);
+      if (hasErr(e)) return out(e);
+      dpo = 1 - inp.syield / 100;
+    } else {
+      e.smode = 'Choose how you enter the data.';
+    }
+    if (hasErr(e)) return out(e);
+    var r = { dpu: dpu, dpo: dpo, dpmo: dpo * 1e6, yld: (1 - dpo) * 100, z: null, sigma: null, cpk: null, ppk: null,
+      atLeast: null, note: '' };
+    if (dpo === 0) {
+      if (opps !== null && opps >= 3) {
+        r.atLeast = -normInv(3 / opps) + shift;
+        r.note = 'No defects in ' + opps + ' opportunities, so the sigma level has no upper limit from this ' +
+          'data. With 95 % confidence the true rate is below 3 in ' + opps + ' (the rule of three).';
+      } else {
+        r.note = 'Zero defects: the sigma level has no upper limit. Count over a longer period.';
+      }
+      return out(e, r);
+    }
+    r.z = -normInv(dpo);
+    r.sigma = r.z + shift;
+    r.cpk = r.sigma / 3;
+    r.ppk = r.z / 3;
+    if (dpo > 0.5) r.note = 'More than half of the opportunities are defects: the sigma scale says little here.';
+    else if (opps !== null && inp.sdef < 10) r.note = 'Only ' + inp.sdef + ' defect' + (inp.sdef === 1 ? '' : 's') +
+      ': the result can move a lot by chance. Count over a longer period if you can.';
+    return out(e, r);
+  }
+
+  /* Control chart limits ------------------------------------------------------ */
+  // Shewhart chart constants, index = subgroup size (2 to 10).
+  var CC = {
+    A2: [0, 0, 1.880, 1.023, 0.729, 0.577, 0.483, 0.419, 0.373, 0.337, 0.308],
+    D3: [0, 0, 0, 0, 0, 0, 0, 0.076, 0.136, 0.184, 0.223],
+    D4: [0, 0, 3.267, 2.574, 2.282, 2.114, 2.004, 1.924, 1.864, 1.816, 1.777],
+    A3: [0, 0, 2.659, 1.954, 1.628, 1.427, 1.287, 1.182, 1.099, 1.032, 0.975],
+    B3: [0, 0, 0, 0, 0, 0, 0.030, 0.118, 0.185, 0.239, 0.284],
+    B4: [0, 0, 3.267, 2.568, 2.266, 2.089, 1.970, 1.882, 1.815, 1.761, 1.716],
+    c4: [0, 0, 0.7979, 0.8862, 0.9213, 0.9400, 0.9515, 0.9594, 0.9650, 0.9693, 0.9727]
+  };
+  var E2 = 2.660;   // individuals chart: 3 / d2 for moving ranges of 2
+
+  function avg(a) {
+    var s = 0;
+    for (var i = 0; i < a.length; i++) s += a[i];
+    return s / a.length;
+  }
+
+  // inp: { cchart: 'xr'|'xs'|'imr', cmode: 'data'|'stats', cdata, csub (2 to 10), cmean, cspread }
+  function controlLimits(inp) {
+    var e = {}, ch = inp.cchart, sub = ch === 'imr' ? 2 : inp.csub, notes = [];
+    if (ch !== 'xr' && ch !== 'xs' && ch !== 'imr') e.cchart = 'Choose a chart.';
+    else if (ch !== 'imr' && !(sub >= 2 && sub <= 10 && Math.round(sub) === sub)) e.csub = 'Choose 2 to 10.';
+    if (inp.cmode !== 'data' && inp.cmode !== 'stats') e.cmode = 'Choose data or summary values.';
+    if (hasErr(e)) return out(e);
+    var mean, spread, p1 = [], p2 = [], n = null, k = null, i, j;
+    if (inp.cmode === 'data') {
+      var x = parseValues(inp.cdata);
+      if (x === null) e.cdata = 'Only numbers, one per line or separated by spaces.';
+      else if (ch === 'imr' && x.length < 3) e.cdata = 'Paste at least 3 values.';
+      else if (ch !== 'imr' && Math.floor(x.length / sub) < 2) e.cdata = 'Need at least 2 full subgroups of ' + sub + '.';
+      if (hasErr(e)) return out(e);
+      n = x.length;
+      if (ch === 'imr') {
+        p1 = x.slice();
+        for (i = 1; i < n; i++) p2.push(Math.abs(x[i] - x[i - 1]));
+        k = n;
+      } else {
+        k = Math.floor(n / sub);
+        for (j = 0; j < k; j++) {
+          var g = x.slice(j * sub, (j + 1) * sub), m = avg(g);
+          p1.push(m);
+          if (ch === 'xr') {
+            p2.push(Math.max.apply(null, g) - Math.min.apply(null, g));
+          } else {
+            var ss = 0;
+            for (i = 0; i < sub; i++) ss += (g[i] - m) * (g[i] - m);
+            p2.push(Math.sqrt(ss / (sub - 1)));
+          }
+        }
+        if (n > k * sub) notes.push('The last ' + (n - k * sub) + ' value(s) do not fill a subgroup and are left out.');
+      }
+      mean = avg(p1);
+      spread = avg(p2);
+      if (k < 20) notes.push('Only ' + k + (ch === 'imr' ? ' values' : ' subgroups') + ': treat these limits as ' +
+        'trial limits and work them out again after 20 to 25.');
+    } else {
+      validate(inp, [['cmean', {}], ['cspread', { gt: 0 }]], e);
+      if (hasErr(e)) return out(e);
+      mean = inp.cmean;
+      spread = inp.cspread;
+    }
+    if (!(spread > 0)) return out({ cdata: 'All values are the same: the spread is zero.' });
+    var r = { mean: mean, k: k, n: n, cl1: mean, cl2: spread, points1: p1, points2: p2 };
+    if (ch === 'xr') {
+      r.chart1 = 'X-bar'; r.chart2 = 'R';
+      r.ucl1 = mean + CC.A2[sub] * spread; r.lcl1 = mean - CC.A2[sub] * spread;
+      r.ucl2 = CC.D4[sub] * spread; r.lcl2 = CC.D3[sub] * spread;
+      r.sigma = spread / D2[sub];
+    } else if (ch === 'xs') {
+      r.chart1 = 'X-bar'; r.chart2 = 'S';
+      r.ucl1 = mean + CC.A3[sub] * spread; r.lcl1 = mean - CC.A3[sub] * spread;
+      r.ucl2 = CC.B4[sub] * spread; r.lcl2 = CC.B3[sub] * spread;
+      r.sigma = spread / CC.c4[sub];
+    } else {
+      r.chart1 = 'Individuals'; r.chart2 = 'Moving range';
+      r.ucl1 = mean + E2 * spread; r.lcl1 = mean - E2 * spread;
+      r.ucl2 = CC.D4[2] * spread; r.lcl2 = 0;
+      r.sigma = spread / D2[2];
+    }
+    var outs = [];
+    function flag(pts, name, ucl, lcl) {
+      for (var q = 0; q < pts.length; q++) {
+        var at = ch === 'imr' && name === 'Moving range' ? q + 2 : q + 1;
+        if (pts[q] > ucl) outs.push({ pt: at, chart: name, value: pts[q], side: 'above UCL' });
+        else if (pts[q] < lcl) outs.push({ pt: at, chart: name, value: pts[q], side: 'below LCL' });
+      }
+    }
+    flag(p1, r.chart1, r.ucl1, r.lcl1);
+    flag(p2, r.chart2, r.ucl2, r.lcl2);
+    r.outs = outs;
+    r.nOut = inp.cmode === 'data' ? outs.length : null;
+    var unit = ch === 'imr' ? 'value' : 'subgroup';
+    r.verdict = inp.cmode !== 'data' ? '' : (outs.length === 0 ? 'All points are inside the control limits.' :
+      (outs.length === 1 ? '1 point is outside the control limits. Find its cause; once the cause is removed, leave ' +
+        'that ' + unit + ' out and work out the limits again.' : outs.length + ' points are outside the control ' +
+        'limits. Find the cause of each; once the causes are removed, leave those ' + unit + 's out and work out the ' +
+        'limits again.'));
+    r.note = notes.join(' ');
+    return out(e, r);
+  }
+
+  /* AQL sampling plan ------------------------------------------------------------ */
+  // MIL-STD-105E (1989), Table I code letters and Table II-A single sampling, normal inspection.
+  // ISO 2859-1 and ANSI/ASQ Z1.4 use the same numbers. Cells: Ac number (Re = Ac + 1), v and ^ are the arrows.
+  var AQL_LOTS = [9, 16, 26, 51, 91, 151, 281, 501, 1201, 3201, 10001, 35001, 150001, 500001];
+  var AQL_LEVELS = ['S-1', 'S-2', 'S-3', 'S-4', 'I', 'II', 'III'];
+  var AQL_LETTER = ['AAAAAAB', 'AAAAABC', 'AABBBCD', 'ABBCCDE', 'BBCCCEF', 'BBCDDFG', 'BCDEEGH', 'BCDEFHJ', 'CCEFGJK', 'CDEGHKL', 'CDFGJLM', 'CDFHKMN', 'DEGJLNP', 'DEGJMPQ', 'DEHKNQR'];
+  var AQL_CODES = 'ABCDEFGHJKLMNPQR';
+  var AQL_N = [2, 3, 5, 8, 13, 20, 32, 50, 80, 125, 200, 315, 500, 800, 1250, 2000];
+  var AQL_VALUES = ['0.010', '0.015', '0.025', '0.040', '0.065', '0.10', '0.15', '0.25', '0.40', '0.65', '1.0', '1.5', '2.5', '4.0', '6.5', '10', '15', '25', '40', '65', '100', '150', '250', '400', '650', '1000'];
+  var AQL_CELLS = [
+    'v v v v v v v v v v v v v v 0 v v 1 2 3 5 7 10 14 21 30',
+    'v v v v v v v v v v v v v 0 ^ v 1 2 3 5 7 10 14 21 30 44',
+    'v v v v v v v v v v v v 0 ^ v 1 2 3 5 7 10 14 21 30 44 ^',
+    'v v v v v v v v v v v 0 ^ v 1 2 3 5 7 10 14 21 30 44 ^ ^',
+    'v v v v v v v v v v 0 ^ v 1 2 3 5 7 10 14 21 30 44 ^ ^ ^',
+    'v v v v v v v v v 0 ^ v 1 2 3 5 7 10 14 21 ^ ^ ^ ^ ^ ^',
+    'v v v v v v v v 0 ^ v 1 2 3 5 7 10 14 21 ^ ^ ^ ^ ^ ^ ^',
+    'v v v v v v v 0 ^ v 1 2 3 5 7 10 14 21 ^ ^ ^ ^ ^ ^ ^ ^',
+    'v v v v v v 0 ^ v 1 2 3 5 7 10 14 21 ^ ^ ^ ^ ^ ^ ^ ^ ^',
+    'v v v v v 0 ^ v 1 2 3 5 7 10 14 21 ^ ^ ^ ^ ^ ^ ^ ^ ^ ^',
+    'v v v v 0 ^ v 1 2 3 5 7 10 14 21 ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^',
+    'v v v 0 ^ v 1 2 3 5 7 10 14 21 ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^',
+    'v v 0 ^ v 1 2 3 5 7 10 14 21 ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^',
+    'v 0 ^ v 1 2 3 5 7 10 14 21 ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^',
+    '0 ^ v 1 2 3 5 7 10 14 21 ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^',
+    '^ ^ 1 2 3 5 7 10 14 21 ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^'
+  ];
+
+  // P(X <= c) for X binomial(n, p) and Poisson(lambda).
+  function binomCdf(c, n, p) {
+    if (p <= 0) return 1;
+    if (p >= 1) return c >= n ? 1 : 0;
+    var t = Math.exp(n * Math.log(1 - p)), s = t, ratio = p / (1 - p);
+    for (var k = 0; k < c && k < n; k++) { t *= (n - k) / (k + 1) * ratio; s += t; }
+    return Math.min(1, s);
+  }
+  function poisCdf(c, lam) {
+    var t = Math.exp(-lam), s = t;
+    for (var k = 1; k <= c; k++) { t *= lam / k; s += t; }
+    return Math.min(1, s);
+  }
+  // x in [lo, hi] where the falling function f(x) crosses the target
+  function solveDown(f, target, lo, hi) {
+    for (var i = 0; i < 100; i++) {
+      var mid = (lo + hi) / 2;
+      if (f(mid) > target) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  // inp: { alot, alevel: 'S-1'..'III', aql: one of AQL_VALUES as text }
+  function aqlPlan(inp) {
+    var e = validate(inp, [['alot', { ge: 2, int: true }]]);
+    var lv = AQL_LEVELS.indexOf(inp.alevel), col = AQL_VALUES.indexOf(inp.aql);
+    if (lv < 0) e.alevel = 'Choose an inspection level.';
+    if (col < 0) e.aql = 'Choose an AQL.';
+    if (hasErr(e)) return out(e);
+    var N = inp.alot, i = 0;
+    while (i < AQL_LOTS.length && N >= AQL_LOTS[i]) i++;
+    var letter = AQL_LETTER[i].charAt(lv), row = AQL_CODES.indexOf(letter), cell = AQL_CELLS[row].split(' ')[col];
+    while (cell === 'v' || cell === '^') {
+      row += cell === 'v' ? 1 : -1;
+      cell = AQL_CELLS[row].split(' ')[col];
+    }
+    var ac = Number(cell), n = AQL_N[row], used = AQL_CODES.charAt(row), all = n >= N;
+    var per100 = Number(inp.aql) > 10, q = Number(inp.aql) / 100;
+    var pa, lq;
+    if (per100) {
+      pa = poisCdf(ac, n * q);
+      lq = solveDown(function (l) { return poisCdf(ac, l); }, 0.1, 0, ac + 20 * Math.sqrt(ac + 1) + 20) / n * 100;
+    } else {
+      pa = binomCdf(ac, n, q);
+      lq = solveDown(function (p) { return binomCdf(ac, n, p); }, 0.1, 0, 1) * 100;
+    }
+    var unit = per100 ? ' nonconformities per 100 units' : ' % nonconforming';
+    var what = per100 ? 'nonconformities' : 'defective units';
+    var notes = [];
+    if (used !== letter) notes.push('The table has an arrow for code letter ' + letter + ' at this AQL: use the first ' +
+      'plan ' + (row > AQL_CODES.indexOf(letter) ? 'below' : 'above') + ' it, code letter ' + used + ', with its sample ' +
+      'size ' + n + '.');
+    if (all) notes.push('The sample is as large as the lot: inspect every unit (100 %).');
+    return out(e, {
+      letter: letter, used: used, n: n, ac: ac, re: ac + 1, inspect: all ? N : n, share: Math.min(n, N) / N * 100,
+      plan: 'Inspect ' + (all ? 'all ' + N : n) + ' units. ' + (ac === 0 ? 'Accept the lot only if there are no ' +
+        what + ', reject it with 1 or more.' : 'Accept the lot with ' + ac + ' or fewer ' + what + ', reject it with ' +
+        (ac + 1) + ' or more.'),
+      pa: all ? null : pa * 100, lq: all ? null : lq, lqText: all ? '' : lq.toFixed(lq < 1 ? 3 : 2) + unit,
+      note: notes.join(' ')
+    });
+  }
+
   var fns = { oee: oee, taktTime: taktTime, processCapability: processCapability, parseValues: parseValues, erfc: erfc,
-    actionPriority: actionPriority, apLookup: apLookup };
+    actionPriority: actionPriority, apLookup: apLookup,
+    normInv: normInv, sigmaLevel: sigmaLevel, controlLimits: controlLimits, aqlPlan: aqlPlan, binomCdf: binomCdf,
+    poisCdf: poisCdf };
   if (typeof module !== 'undefined' && module.exports) module.exports = fns;
   else { for (var k in fns) root.ST.calc[k] = fns[k]; }
 })(this);
