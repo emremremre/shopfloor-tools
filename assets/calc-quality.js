@@ -697,10 +697,47 @@
     return out(e, res);
   }
 
+  /* Reliability demonstration (success run) -------------------------------------- */
+  // Smallest n with P(at most f failures | n parts, failure probability 1 - R) <= 1 - C.
+  function successRunN(R, C, f) {
+    var p = 1 - R, a = 1 - C, lo = f, hi = Math.max(f + 1, Math.ceil(Math.log(a) / Math.log(R)));
+    while (binomCdf(f, hi, p) > a) { lo = hi; hi *= 2; }
+    while (hi - lo > 1) {
+      var m = Math.floor((lo + hi) / 2);
+      if (binomCdf(f, m, p) > a) lo = m; else hi = m;
+    }
+    return hi;
+  }
+
+  // inp: { rrel (%), rconf (%), rfail (failures allowed) }
+  function reliabilitySampleSize(inp) {
+    var e = validate(inp, [['rrel', { gt: 0, le: 99.999 }], ['rconf', { gt: 0, lt: 100 }], ['rfail', { int: true, ge: 0, le: 20 }]]);
+    if (hasErr(e)) return out(e);
+    var R = inp.rrel / 100, C = inp.rconf / 100, f = inp.rfail, rows = [], k;
+    for (k = 0; k <= Math.max(3, f); k++) rows.push({ f: k, n: successRunN(R, C, k) });
+    var n = rows[f].n, n0 = rows[0].n, notes = [];
+    if (f > 0) notes.push('Allowing ' + f + (f === 1 ? ' failure' : ' failures') + ' needs ' + (n - n0) + ' more parts than a ' +
+      'zero-failure test, but one early failure does not end it.');
+    else notes.push('One failure ends this test. If a failure is possible, plan the one-failure test (' + rows[1].n +
+      ' parts) from the start; after a failure, find and fix the cause and start a new test.');
+    return out(e, { n: n, n0: n0, rows: rows, note: notes.join(' ') });
+  }
+
+  // inp: { dn (parts tested), dfail (failures), dconf (%) }
+  function reliabilityDemonstrated(inp) {
+    var e = validate(inp, [['dn', { int: true, ge: 1, le: 1000000 }], ['dfail', { int: true, ge: 0 }], ['dconf', { gt: 0, lt: 100 }]]);
+    if (!e.dn && !e.dfail && inp.dfail >= inp.dn) e.dfail = 'Must be fewer than the parts tested.';
+    if (hasErr(e)) return out(e);
+    var n = inp.dn, f = inp.dfail, a = 1 - inp.dconf / 100;
+    var pU = f === 0 ? 1 - Math.pow(a, 1 / n) : solveDown(function (p) { return binomCdf(f, n, p); }, a, 0, 1);
+    return out(e, { rel: (1 - pU) * 100, pfail: pU * 100, ppm: pU * 1e6, observed: f / n * 100 });
+  }
+
   var fns = { oee: oee, taktTime: taktTime, processCapability: processCapability, parseValues: parseValues, erfc: erfc,
     actionPriority: actionPriority, apLookup: apLookup,
     normInv: normInv, sigmaLevel: sigmaLevel, controlLimits: controlLimits, aqlPlan: aqlPlan, binomCdf: binomCdf,
-    poisCdf: poisCdf, gageRR: gageRR, toleranceStack: toleranceStack, stackLine: stackLine };
+    poisCdf: poisCdf, gageRR: gageRR, toleranceStack: toleranceStack, stackLine: stackLine,
+    reliabilitySampleSize: reliabilitySampleSize, reliabilityDemonstrated: reliabilityDemonstrated };
   if (typeof module !== 'undefined' && module.exports) module.exports = fns;
   else { for (var k in fns) root.ST.calc[k] = fns[k]; }
 })(this);
